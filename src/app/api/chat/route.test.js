@@ -20,7 +20,7 @@ const CUERPO = JSON.stringify({
 });
 
 const fetchOriginal = globalThis.fetch;
-const analyticsUrlOriginal = process.env.MATEO_ANALYTICS_URL;
+const analyticsUrlOriginal = process.env.MATEO_ANALYTICS_API_URL;
 
 function solicitud(host, cuerpo = CUERPO) {
   return {
@@ -58,13 +58,13 @@ function mockFetch(status = 200, texto = '{"output":"listo","tokensUsados":1}') 
 
 describe('POST /api/chat', () => {
   before(() => {
-    delete process.env.MATEO_ANALYTICS_URL;
+    delete process.env.MATEO_ANALYTICS_API_URL;
   });
 
   after(() => {
     globalThis.fetch = fetchOriginal;
-    if (analyticsUrlOriginal === undefined) delete process.env.MATEO_ANALYTICS_URL;
-    else process.env.MATEO_ANALYTICS_URL = analyticsUrlOriginal;
+    if (analyticsUrlOriginal === undefined) delete process.env.MATEO_ANALYTICS_API_URL;
+    else process.env.MATEO_ANALYTICS_API_URL = analyticsUrlOriginal;
   });
 
   it('en un host local reenvía el cuerpo a la API de analytics', async () => {
@@ -86,15 +86,15 @@ describe('POST /api/chat', () => {
     assert.equal(respuesta.status, 200);
   });
 
-  it('MATEO_ANALYTICS_URL gana sobre el host y reenvía el cuerpo igual', async () => {
-    process.env.MATEO_ANALYTICS_URL = 'https://analytics.example/chat';
+  it('MATEO_ANALYTICS_API_URL gana sobre el host y reenvía el cuerpo igual', async () => {
+    process.env.MATEO_ANALYTICS_API_URL = 'https://analytics.example/chat';
     const llamada = mockFetch();
     const respuesta = await POST(solicitud('localhost:3000'));
 
     assert.equal(llamada.url, 'https://analytics.example/chat');
     assert.equal(llamada.cuerpo, CUERPO);
     assert.equal(respuesta.status, 200);
-    delete process.env.MATEO_ANALYTICS_URL;
+    delete process.env.MATEO_ANALYTICS_API_URL;
   });
 
   it('avisa y no reenvía el chat si la API no contesta', async () => {

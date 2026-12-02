@@ -57,7 +57,7 @@ export async function POST(request) {
 
   const destino = resolveWebhookUrl(
     request.headers.get('host'),
-    process.env.MATEO_ANALYTICS_URL,
+    process.env.MATEO_ANALYTICS_API_URL,
   );
 
   if (!(await apiDisponible(destino))) return avisoSinConexion();

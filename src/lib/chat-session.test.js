@@ -31,7 +31,7 @@ describe('resolveWebhookUrl', () => {
     assert.equal(resolveWebhookUrl(''), WEBHOOK_N8N)
   })
 
-  it('MATEO_ANALYTICS_URL gana sobre el host local y sobre el webhook', () => {
+  it('MATEO_ANALYTICS_API_URL gana sobre el host local y sobre el webhook', () => {
     const analyticsUrl = 'https://analytics.example/chat'
     assert.equal(resolveWebhookUrl('localhost:3000', analyticsUrl), analyticsUrl)
     assert.equal(resolveWebhookUrl('chatbot-mateo.vercel.app', analyticsUrl), analyticsUrl)
