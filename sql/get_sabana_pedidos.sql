@@ -5,6 +5,7 @@
 --
 -- Filtro de tiempo, dentro de la función:
 --   p_fecha: pedido (default), creacion o entrega.
+--   Una fecha de entrega que no es un día real se omite y no tumba la consulta.
 --   p_horas, p_hora_inicio y p_hora_fin cortan por la fecha de creación
 --   y mandan sobre el rango de fechas.
 -- El resto (estado, cliente, almacén, orden) se filtra en la sentencia
@@ -70,9 +71,31 @@ WITH ordenes AS (
           (ov.created_at AT TIME ZONE 'America/Cancun')::date >= p_fecha_inicio
           AND (ov.created_at AT TIME ZONE 'America/Cancun')::date < (p_fecha_fin + 1)
         WHEN lower(btrim(p_fecha)) = 'entrega' THEN
-          left(btrim(ov.fecha_entrega), 10) ~ '^\d{4}-\d{2}-\d{2}$'
-          AND left(btrim(ov.fecha_entrega), 10)::date >= p_fecha_inicio
-          AND left(btrim(ov.fecha_entrega), 10)::date <= p_fecha_fin
+          (
+            CASE
+              WHEN left(btrim(ov.fecha_entrega), 10) ~ '^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'
+               AND substring(left(btrim(ov.fecha_entrega), 10) FROM 1 FOR 4)::int > 0
+               AND substring(left(btrim(ov.fecha_entrega), 10) FROM 9 FOR 2)::int <=
+                 CASE substring(left(btrim(ov.fecha_entrega), 10) FROM 6 FOR 2)::int
+                   WHEN 2 THEN
+                     CASE
+                       WHEN substring(left(btrim(ov.fecha_entrega), 10) FROM 1 FOR 4)::int % 400 = 0
+                         OR (
+                           substring(left(btrim(ov.fecha_entrega), 10) FROM 1 FOR 4)::int % 4 = 0
+                           AND substring(left(btrim(ov.fecha_entrega), 10) FROM 1 FOR 4)::int % 100 <> 0
+                         )
+                       THEN 29
+                       ELSE 28
+                     END
+                   WHEN 4 THEN 30
+                   WHEN 6 THEN 30
+                   WHEN 9 THEN 30
+                   WHEN 11 THEN 30
+                   ELSE 31
+                 END
+              THEN left(btrim(ov.fecha_entrega), 10)::date
+            END
+          ) BETWEEN p_fecha_inicio AND p_fecha_fin
         ELSE
           ov.fecha_pedido >= p_fecha_inicio
           AND ov.fecha_pedido < (p_fecha_fin + 1)

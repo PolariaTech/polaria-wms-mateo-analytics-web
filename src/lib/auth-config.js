@@ -1,7 +1,13 @@
 import { getStoredSession } from './auth-storage';
 
-export const WMS_LOGIN_URL =
-  process.env.NEXT_PUBLIC_WMS_LOGIN_URL || 'https://polaria-wms-web.vercel.app/';
+const DEFAULT_WMS_LOGIN_URL = 'https://app.polaria.tech/';
+
+export function resolveWmsLoginUrl(raw = process.env.NEXT_PUBLIC_WMS_LOGIN_URL) {
+  const value = raw?.trim();
+  return value || DEFAULT_WMS_LOGIN_URL;
+}
+
+export const WMS_LOGIN_URL = resolveWmsLoginUrl();
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 

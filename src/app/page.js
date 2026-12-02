@@ -7,19 +7,19 @@ import { isDirectLoginEnabled, redirectToWmsLogin } from '../lib/auth-config';
 import { useAuth } from '../hooks/useAuth';
 import LoginForm from '../components/LoginForm';
 import { useChat } from '../hooks/useChat';
-import RouteChoice from '../components/RouteChoice';
-import ChatThread from '../components/ChatThread';
+import ChatThread, { SugerenciasEnCurso } from '../components/ChatThread';
+import WelcomeScreen from '../components/WelcomeScreen';
 import ChatSidebar from '../components/ChatSidebar';
 import ComposerInput from '../components/ComposerInput';
 import EmbedPanel, { extractFirstUrl } from '../components/EmbedPanel';
 import { registerEmbedUrl, releaseEmbedUrl } from '../lib/embed-registry';
-import { getDisplayInitial, getDisplayName } from '../lib/display-name';
 
 export default function Home() {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [showLogoutForm, setShowLogoutForm] = useState(false);
   const [embed, setEmbed] = useState(null);
+  const [sugerenciasOcultasPorChat, setSugerenciasOcultasPorChat] = useState({});
   const chatEndRef = useRef(null);
   const lastAutoEmbedRef = useRef(null);
 
@@ -154,13 +154,13 @@ export default function Home() {
     }
   };
 
-  const displayName = isAuthenticated ? getDisplayName(user) : '';
-  const userInitial = isAuthenticated ? getDisplayInitial(user) : 'U';
   const userDomain = isAuthenticated
     ? (user.email?.split('@')[1] || user.codigoEmpresa || 'polaria.tech')
     : '';
 
   const esperaEleccion = showWelcome || Boolean(messages.at(-1)?.elegirRuta);
+  const modoActivo = conversaciones.find((item) => item.idConversacion === activeConversacionId)?.modo || '';
+  const sugerenciasOcultas = Boolean(activeConversacionId && sugerenciasOcultasPorChat[activeConversacionId]);
 
   if (!isReady) {
     return (
@@ -211,39 +211,30 @@ export default function Home() {
           onLogout={() => setShowLogoutForm(true)}
         />
 
-        {showWelcome && (
-          <section className="welcome">
-            <div className="welcome-hero">
-              <div className="welcome-hero__avatar" aria-hidden="true">
-                {userInitial}
-              </div>
-              <h1 className="welcome-hero__greeting">
-                {displayName ? (
-                  <>
-                    Hola, <span className="welcome-hero__name">{displayName}</span>
-                  </>
-                ) : (
-                  'Hola'
-                )}
-              </h1>
-              <p className="welcome-hero__subtitle">
-                Soy Mateo. Elige Ventas o Pedidos, o escribe tu pregunta.
-              </p>
-            </div>
-
-            <RouteChoice disabled={isSending} onElegir={enviarMensaje} />
-          </section>
-        )}
-
-        {!showWelcome && (
+        {showWelcome ? (
+          <WelcomeScreen user={user} disabled={isSending} onElegir={enviarMensaje} />
+        ) : (
           <ChatThread
-            isLoadingMensajes={isLoadingMensajes}
+            isLoadingMensajes={isLoadingMensajes || (isLoadingConversaciones && messages.length === 0)}
             messages={messages}
             isSending={isSending}
             openEmbed={openEmbed}
             enviarMensaje={enviarMensaje}
             accessToken={accessToken}
             chatEndRef={chatEndRef}
+          />
+        )}
+
+        {!esperaEleccion && (modoActivo === 'VENTAS' || modoActivo === 'PEDIDOS') && (
+          <SugerenciasEnCurso
+            modo={modoActivo}
+            ocultas={sugerenciasOcultas}
+            disabled={isSending}
+            onToggle={() => setSugerenciasOcultasPorChat((prev) => ({
+              ...prev,
+              [activeConversacionId]: !prev[activeConversacionId],
+            }))}
+            onElegir={(texto) => enviarMensaje({ texto, modo: modoActivo })}
           />
         )}
 

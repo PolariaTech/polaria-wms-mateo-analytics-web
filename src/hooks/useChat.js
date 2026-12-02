@@ -8,14 +8,20 @@ import {
   leerRespuestaAgente,
   persistAssistantMessage,
   persistUserMessage,
-  recordarModo,
-  resolveWebhookUrl,
   sortConversaciones,
   tituloDeTurno,
   upsertConversacion,
 } from '../lib/chat-session';
 import * as mateoApi from '../lib/mateo-api';
-import { esEleccionRuta, modoDesdeHistorial, modoDesdeTexto } from '../lib/route-choice';
+import { esEleccionRuta, modoDesdeHistorial } from '../lib/route-choice';
+import {
+  asignarModo,
+  conservarModoLocal,
+  idConversacionARetomar,
+  leerEnvio,
+  modoExplicito,
+  prepararEnvio,
+} from '../lib/retomar-conversacion';
 import { ajustarDescargas, pedidoDelTurno } from '../lib/descarga-ov-pedido';
 import { pedidoOtDelTurno } from '../lib/descarga-ot-pedido';
 import { schemaParaChat } from '../lib/schema-sesion';
@@ -31,8 +37,9 @@ export function useChat({
   const [conversaciones, setConversaciones] = useState([]);
   const [activeConversacionId, setActiveConversacionId] = useState(null);
   const [inputValue, setInputValue] = useState('');
-  const [showWelcome, setShowWelcome] = useState(true);
-  const [isLoadingConversaciones, setIsLoadingConversaciones] = useState(false);
+  const [showWelcome, setShowWelcome] = useState(false);
+  const [historialListo, setHistorialListo] = useState(false);
+  const [isLoadingConversaciones, setIsLoadingConversaciones] = useState(true);
   const [isLoadingMensajes, setIsLoadingMensajes] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [persistError, setPersistError] = useState(null);
@@ -43,6 +50,7 @@ export function useChat({
   const rutaConfirmadaRef = useRef(false);
   const modoRutaRef = useRef('');
   const tituloAplicadoRef = useRef(false);
+  const retomoHechoRef = useRef(false);
 
   useEffect(() => {
     onSessionInvalidRef.current = onSessionInvalid;
@@ -53,12 +61,15 @@ export function useChat({
 
     setIsLoadingConversaciones(true);
     try {
-      const items = await mateoApi.fetchConversaciones(accessToken);
-      setConversaciones(sortConversaciones(items));
+      const items = sortConversaciones(await mateoApi.fetchConversaciones(accessToken));
+      setConversaciones((prev) => conservarModoLocal(prev, items));
       setPersistError(null);
+      setHistorialListo(true);
     } catch (error) {
       if (handleSessionInvalid(error, () => onSessionInvalidRef.current?.())) return;
       setPersistError(error.message || 'No se pudo cargar el historial.');
+      retomoHechoRef.current = true;
+      setHistorialListo(true);
     } finally {
       setIsLoadingConversaciones(false);
     }
@@ -67,6 +78,9 @@ export function useChat({
   useEffect(() => {
     if (!isAuthenticated || !canPersist) {
       setConversaciones([]);
+      setIsLoadingConversaciones(false);
+      setHistorialListo(false);
+      retomoHechoRef.current = false;
       return;
     }
 
@@ -86,6 +100,7 @@ export function useChat({
   }, [accessToken, activeConversacionId, user?.codigoEmpresa]);
 
   const nuevoChat = () => {
+    retomoHechoRef.current = true;
     conversacionExistenteRef.current = false;
     rutaConfirmadaRef.current = false;
     modoRutaRef.current = '';
@@ -98,15 +113,12 @@ export function useChat({
   };
 
   const mostrarInicio = () => {
-    conversacionExistenteRef.current = false;
-    rutaConfirmadaRef.current = false;
-    modoRutaRef.current = '';
-    tituloAplicadoRef.current = false;
-    setMessages([]);
-    setActiveConversacionId(null);
-    setInputValue('');
-    setShowWelcome(true);
-    setPersistError(null);
+    const id = idConversacionARetomar(conversaciones);
+    if (id) {
+      abrirConversacion(id);
+      return;
+    }
+    nuevoChat();
   };
 
   const abrirConversacion = useCallback(
@@ -125,6 +137,7 @@ export function useChat({
         modoRutaRef.current = modo;
         rutaConfirmadaRef.current = modo === 'VENTAS' || modo === 'PEDIDOS';
         setMessages(ajustarDescargas(mensajes));
+        setConversaciones((prev) => asignarModo(prev, idConversacion, modoExplicito(mensajes)));
         setPersistError(null);
       } catch (error) {
         if (handleSessionInvalid(error, () => onSessionInvalidRef.current?.())) return;
@@ -143,6 +156,17 @@ export function useChat({
     [accessToken, canPersist],
   );
 
+  useEffect(() => {
+    if (!historialListo || retomoHechoRef.current) return;
+    retomoHechoRef.current = true;
+    const id = idConversacionARetomar(conversaciones);
+    if (id) {
+      abrirConversacion(id);
+      return;
+    }
+    setShowWelcome(true);
+  }, [historialListo, conversaciones, abrirConversacion]);
+
   const eliminarConversacion = useCallback(
     async (idConversacion) => {
       if (!canPersist || !idConversacion) return;
@@ -152,22 +176,13 @@ export function useChat({
         setConversaciones((prev) => prev.filter((item) => item.idConversacion !== idConversacion));
         setPersistError(null);
 
-        if (activeConversacionId === idConversacion) {
-          conversacionExistenteRef.current = false;
-          rutaConfirmadaRef.current = false;
-          modoRutaRef.current = '';
-          tituloAplicadoRef.current = false;
-          setMessages([]);
-          setActiveConversacionId(null);
-          setInputValue('');
-          setShowWelcome(true);
-        }
+        if (activeConversacionId === idConversacion) nuevoChat();
       } catch (error) {
         if (handleSessionInvalid(error, () => onSessionInvalidRef.current?.())) return;
         setPersistError(error.message || 'No se pudo eliminar la conversación.');
       }
     },
-    [accessToken, activeConversacionId, canPersist],
+    [accessToken, activeConversacionId, canPersist, nuevoChat],
   );
 
   const aplicarTitulo = async (idConversacion, titulo) => {
@@ -186,7 +201,8 @@ export function useChat({
   };
 
   const enviarMensaje = async (textoOverride) => {
-    const texto = (typeof textoOverride === 'string' ? textoOverride : inputValue).trim();
+    const envio = leerEnvio(textoOverride, inputValue);
+    const texto = envio.texto;
     if (!texto || isSending) return;
 
     if (!isAuthenticated || !user) {
@@ -194,22 +210,16 @@ export function useChat({
       return;
     }
 
-    const elegido = modoDesdeTexto(texto);
-    const hayPreguntaPrevia = messages.some(
-      (mensaje) => mensaje.tipo === 'usuario' && !esEleccionRuta(mensaje.texto),
-    );
-    const soloRuta = Boolean(elegido) && !conversacionExistenteRef.current && !hayPreguntaPrevia;
-    if (elegido && modoRutaRef.current !== 'VENTAS' && modoRutaRef.current !== 'PEDIDOS') {
-      modoRutaRef.current = elegido;
-      rutaConfirmadaRef.current = true;
-    } else {
-      modoRutaRef.current = recordarModo(
-        modoRutaRef.current,
-        messages,
-        conversacionExistenteRef.current,
-      );
-      rutaConfirmadaRef.current = modoRutaRef.current === 'VENTAS' || modoRutaRef.current === 'PEDIDOS';
-    }
+    const preparado = prepararEnvio({
+      texto,
+      mensajes: messages,
+      modoActual: modoRutaRef.current,
+      existente: conversacionExistenteRef.current,
+      modoForzado: envio.modoForzado,
+    });
+    modoRutaRef.current = preparado.modo;
+    rutaConfirmadaRef.current = preparado.rutaConfirmada;
+    const soloRuta = preparado.soloRuta;
 
     setShowWelcome(false);
     setInputValue('');
@@ -228,6 +238,7 @@ export function useChat({
         ensureConversacion,
         texto,
       });
+      setConversaciones((prev) => asignarModo(prev, conversacionId, modoRutaRef.current));
       if (esEleccionRuta(texto) && !conversacionExistenteRef.current) {
         rutaConfirmadaRef.current = true;
       }
@@ -253,7 +264,7 @@ export function useChat({
         user: { ...user, schema: await schemaParaChat(accessToken, user.schema) },
       });
 
-      const response = await fetch(resolveWebhookUrl(user.codigoEmpresa), {
+      const response = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),

@@ -1,13 +1,13 @@
 import { mergeAuthUser } from './display-name';
 
-const DEFAULT_API_BASE = 'https://polaria-wms-api.onrender.com';
+const DEFAULT_API_BASE = 'https://api.polaria.tech';
 
-function resolveApiBase() {
-  const raw = process.env.NEXT_PUBLIC_API_BASE_URL?.trim();
-  if (!raw || raw === '/') return DEFAULT_API_BASE;
+export function resolveApiBase(raw = process.env.NEXT_PUBLIC_API_BASE_URL) {
+  const value = raw?.trim();
+  if (!value || value === '/') return DEFAULT_API_BASE;
 
   try {
-    const url = new URL(raw);
+    const url = new URL(value);
     if (!url.protocol.startsWith('http')) return DEFAULT_API_BASE;
     return url.origin;
   } catch {

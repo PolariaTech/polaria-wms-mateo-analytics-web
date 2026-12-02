@@ -86,7 +86,15 @@ function ListaHistorial({
       >
         <span className="history-item__icon"><IconChat /></span>
         <span className="history-item__body">
-          <span className="history-item__title">{conversacion.titulo || 'Nueva conversación'}</span>
+          <span className="history-item__title">
+            {conversacion.modo === 'VENTAS' || conversacion.modo === 'PEDIDOS' ? (
+              <span
+                className={`history-item__marca history-item__marca--${conversacion.modo === 'VENTAS' ? 'ventas' : 'pedidos'}`}
+                aria-label={conversacion.modo === 'VENTAS' ? 'Ventas' : 'Pedidos'}
+              />
+            ) : null}
+            {conversacion.titulo || 'Nueva conversación'}
+          </span>
           {(conversacion.updatedAt || conversacion.createdAt) && (
             <span className="history-item__date">
               {formatoHistorialFecha(conversacion.updatedAt || conversacion.createdAt)}

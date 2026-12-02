@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server';
 import { requireMateoUser } from '../../../../lib/mateo-auth';
 import {
+  conversacionesConModo,
   createConversacion,
   listConversaciones,
+  listMarcasRuta,
   mapConversacion,
 } from '../../../../lib/mateo-db';
 import { getSupabaseAdmin, isSupabaseConfigured } from '../../../../lib/supabase-server';
@@ -24,8 +26,10 @@ export async function GET(request) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
+  const conversaciones = (data ?? []).map(mapConversacion);
+  const marcas = await listMarcasRuta(supabase, auth.user.idUsuario);
   return NextResponse.json({
-    conversaciones: (data ?? []).map(mapConversacion),
+    conversaciones: conversacionesConModo(conversaciones, marcas.error ? [] : (marcas.data ?? [])),
   });
 }
 

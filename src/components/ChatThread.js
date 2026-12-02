@@ -4,6 +4,7 @@ import React from 'react';
 import MessageBlocks from './MessageBlocks';
 import RouteChoice from './RouteChoice';
 import DescargaOv from './DescargaOv';
+import { flujosDeSugerencia } from '../lib/retomar-conversacion';
 
 function MateoSparkleAvatar() {
   return (
@@ -49,6 +50,34 @@ function MensajeIa({ msg, esUltimo, isSending, openEmbed, enviarMensaje, accessT
         )}
       </div>
     </>
+  );
+}
+
+export function SugerenciasEnCurso({ modo, ocultas, onToggle, disabled, onElegir }) {
+  const flujo = flujosDeSugerencia().find((item) => item.modo === modo);
+  if (!flujo) return null;
+
+  return (
+    <div className={`sugerencias-curso sugerencias-curso--${flujo.clase}`}>
+      <button type="button" className="sugerencias-curso__toggle" onClick={onToggle}>
+        {ocultas ? 'Mostrar sugerencias' : 'Ocultar sugerencias'}
+      </button>
+      {!ocultas && (
+        <div className="sugerencia-lista">
+          {flujo.sugerencias.map((sugerencia) => (
+            <button
+              key={sugerencia.id}
+              type="button"
+              className="sugerencia-chip"
+              disabled={disabled}
+              onClick={() => onElegir(sugerencia.texto)}
+            >
+              {sugerencia.texto}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 

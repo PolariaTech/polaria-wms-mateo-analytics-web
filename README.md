@@ -29,7 +29,7 @@ Asistente virtual **Mateo**, desplegado en [chatbot-mateo.vercel.app](https://ch
 3. Mateo solicita un código con `POST /auth/mateo-handoff` (`Authorization: Bearer` de la sesión actual).
 4. Mateo cierra la sesión local, invalida la sesión en servidor (`POST /auth/logout`) y redirige a:
    ```
-   https://polaria-wms-web.vercel.app/auth/sso?code={code}
+   https://app.polaria.tech/auth/sso?code={code}
    ```
 5. El WMS canjea el código con `POST /auth/mateo-exchange` y deja al usuario logueado.
 
@@ -45,8 +45,8 @@ cp .env.example .env.local
 
 | Variable | Descripción |
 |----------|-------------|
-| `NEXT_PUBLIC_API_BASE_URL` | URL base del API WMS. Producción: `https://polaria-wms-api.onrender.com` |
-| `NEXT_PUBLIC_WMS_LOGIN_URL` | URL base del WMS. Producción: `https://polaria-wms-web.vercel.app/` (usada para SSO y login manual) |
+| `NEXT_PUBLIC_API_BASE_URL` | URL base del API WMS. Producción: `https://api.polaria.tech` |
+| `NEXT_PUBLIC_WMS_LOGIN_URL` | URL base del WMS. Producción: `https://app.polaria.tech/` (usada para SSO y login manual) |
 | `NEXT_PUBLIC_SUPABASE_URL` | URL base del proyecto Supabase (sin `/rest/v1` al final). Usada en servidor para persistir el historial de chat. |
 | `SUPABASE_SERVICE_ROLE_KEY` | Service role key de Supabase (Settings → API → `service_role`). **Solo servidor**, nunca con prefijo `NEXT_PUBLIC_`. |
 | `NEXT_PUBLIC_ALLOW_DIRECT_LOGIN` | Opcional. `true` fuerza login directo en producción; `false` fuerza SSO vía WMS. Por defecto: habilitado solo en `localhost`. |
@@ -85,7 +85,7 @@ Abre [http://localhost:3000](http://localhost:3000).
 1. Asegúrate de que **polaria-wms-api** esté desplegado con los endpoints de Mateo (`mateo-handoff`, `mateo-exchange`).
 2. En **polaria-wms-web**, debe existir `/auth/sso` para canjear códigos entrantes desde Mateo.
 3. **WMS → Mateo:** el botón **Mateo IA** redirige a `https://chatbot-mateo.vercel.app/auth/sso?code={code}`.
-4. **Mateo → WMS:** el botón **Polaria WMS** redirige a `https://polaria-wms-web.vercel.app/auth/sso?code={code}`.
+4. **Mateo → WMS:** el botón **Polaria WMS** redirige a `https://app.polaria.tech/auth/sso?code={code}`.
 5. Para login directo en Mateo (localhost), usa un usuario existente en el WMS con su **username** (no correo).
 
 ## Chat y webhook n8n

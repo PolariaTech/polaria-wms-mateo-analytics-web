@@ -7,7 +7,7 @@ export default function RouteChoice({ onElegir, disabled = false, layout = 'hero
         <button
           key={opcion.id}
           type="button"
-          className="route-choice__btn"
+          className={`route-choice__btn route-choice__btn--${opcion.id.toLowerCase()}`}
           disabled={disabled}
           onClick={() => onElegir(opcion.texto)}
           aria-label={`Elegir ${opcion.titulo}`}

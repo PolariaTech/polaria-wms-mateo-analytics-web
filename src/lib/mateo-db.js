@@ -1,4 +1,4 @@
-import { leerEleccionRuta, leerRutaGuardada } from './route-choice';
+import { leerEleccionRuta, leerRutaGuardada, modoDesdeTexto } from './route-choice';
 import { leerDescargaOv } from './descarga-ov';
 import { leerDescargaOt } from './descarga-ot';
 
@@ -9,6 +9,18 @@ export function mapConversacion(row) {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
+}
+
+export function conversacionesConModo(conversaciones, filas) {
+  const modos = new Map();
+  for (const fila of filas || []) {
+    const modo = leerRutaGuardada(fila.contenido);
+    if (modo === 'VENTAS' || modo === 'PEDIDOS') modos.set(fila.id_conversacion, modo);
+  }
+  return (conversaciones || []).map((conversacion) => ({
+    ...conversacion,
+    modo: modos.get(conversacion.idConversacion) || modoDesdeTexto(conversacion.titulo) || '',
+  }));
 }
 
 export function mapMensaje(row) {
@@ -35,6 +47,15 @@ export async function listConversaciones(supabase, idUsuario) {
     .eq('id_usuario', idUsuario)
     .eq('esta_activa', true)
     .order('updated_at', { ascending: false });
+}
+
+export async function listMarcasRuta(supabase, idUsuario) {
+  return supabase
+    .from('mateo_historial')
+    .select('id_conversacion, contenido, secuencia')
+    .eq('id_usuario', idUsuario)
+    .or('contenido.like.%[[RUTA:VENTAS]]%,contenido.like.%[[RUTA:PEDIDOS]]%')
+    .order('secuencia', { ascending: true });
 }
 
 export async function createConversacion(supabase, { idUsuario, codigoEmpresa }) {
