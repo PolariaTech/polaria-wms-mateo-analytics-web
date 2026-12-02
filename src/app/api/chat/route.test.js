@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { after, before, describe, it } from 'node:test';
 import { POST } from './route.js';
 
@@ -21,6 +22,7 @@ const CUERPO = JSON.stringify({
 
 const fetchOriginal = globalThis.fetch;
 const analyticsUrlOriginal = process.env.MATEO_ANALYTICS_API_URL;
+const analyticsUrlNuevaOriginal = process.env.MATEO_ANALYTICS_URL;
 
 function solicitud(host, cuerpo = CUERPO) {
   return {
@@ -60,12 +62,15 @@ function mockFetch(status = 200, texto = '{"output":"listo","tokensUsados":1}') 
 describe('POST /api/chat', () => {
   before(() => {
     delete process.env.MATEO_ANALYTICS_API_URL;
+    delete process.env.MATEO_ANALYTICS_URL;
   });
 
   after(() => {
     globalThis.fetch = fetchOriginal;
     if (analyticsUrlOriginal === undefined) delete process.env.MATEO_ANALYTICS_API_URL;
     else process.env.MATEO_ANALYTICS_API_URL = analyticsUrlOriginal;
+    if (analyticsUrlNuevaOriginal === undefined) delete process.env.MATEO_ANALYTICS_URL;
+    else process.env.MATEO_ANALYTICS_URL = analyticsUrlNuevaOriginal;
   });
 
   it('en un host local reenvía el cuerpo a la API de analytics', async () => {
@@ -75,6 +80,10 @@ describe('POST /api/chat', () => {
     assert.equal(llamada.url, CHAT_ANALYTICS_LOCAL);
     assert.equal(llamada.cuerpo, CUERPO);
     assert.equal(llamada.cabeceras['User-Agent'], 'polaria-wms-mateo-analytics-web');
+    assert.equal(
+      llamada.cabeceras['x-amz-content-sha256'],
+      createHash('sha256').update(CUERPO).digest('hex'),
+    );
     assert.equal(respuesta.status, 200);
     assert.equal(await respuesta.text(), '{"output":"listo","tokensUsados":1}');
   });
@@ -89,7 +98,20 @@ describe('POST /api/chat', () => {
     assert.equal(respuesta.status, 200);
   });
 
+  it('MATEO_ANALYTICS_URL gana sobre el host y sobre la variable vieja', async () => {
+    process.env.MATEO_ANALYTICS_URL = 'https://mateo-analytics-api.polaria.tech';
+    process.env.MATEO_ANALYTICS_API_URL = 'http://127.0.0.1:8787';
+    const llamada = mockFetch();
+    const respuesta = await POST(solicitud('localhost:3000'));
+
+    assert.equal(llamada.url, 'https://mateo-analytics-api.polaria.tech/chat');
+    assert.equal(respuesta.status, 200);
+    delete process.env.MATEO_ANALYTICS_URL;
+    delete process.env.MATEO_ANALYTICS_API_URL;
+  });
+
   it('MATEO_ANALYTICS_API_URL gana sobre el host y reenvía el cuerpo igual', async () => {
+    delete process.env.MATEO_ANALYTICS_URL;
     process.env.MATEO_ANALYTICS_API_URL = 'https://analytics.example/chat';
     const llamada = mockFetch();
     const respuesta = await POST(solicitud('localhost:3000'));

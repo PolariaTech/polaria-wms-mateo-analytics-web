@@ -1,4 +1,6 @@
+import { createHash } from 'node:crypto';
 import { NextResponse } from 'next/server';
+import { urlDeChat } from '../../../lib/analytics-chat';
 import { resolveWebhookUrl } from '../../../lib/chat-session';
 
 export const dynamic = 'force-dynamic';
@@ -66,17 +68,17 @@ export async function POST(request) {
     return respuestaError(error?.message || 'No se pudo leer el mensaje.', 400);
   }
 
-  const destino = resolveWebhookUrl(
-    request.headers.get('host'),
-    process.env.MATEO_ANALYTICS_API_URL,
-  );
+  const destino = resolveWebhookUrl(request.headers.get('host'), urlDeChat());
 
   if (!(await apiDisponible(destino))) return avisoSinConexion();
 
   try {
     const respuesta = await fetch(destino, {
       method: 'POST',
-      headers: cabecerasHaciaApi(destino, { 'Content-Type': 'application/json' }),
+      headers: cabecerasHaciaApi(destino, {
+        'Content-Type': 'application/json',
+        'x-amz-content-sha256': createHash('sha256').update(cuerpo).digest('hex'),
+      }),
       body: cuerpo,
     });
     const texto = await respuesta.text();

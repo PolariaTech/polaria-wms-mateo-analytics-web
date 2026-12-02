@@ -27,8 +27,20 @@ export function payloadDeApi({ cuerpo, usuario, schema, historial }) {
   };
 }
 
+export function leerUrlDeAnalytics() {
+  const configurada = String(process.env.MATEO_ANALYTICS_URL || '').trim();
+  if (configurada) return configurada;
+  return String(process.env.MATEO_ANALYTICS_API_URL || '').trim();
+}
+
+export function urlDeChat() {
+  const base = leerUrlDeAnalytics().replace(/\/$/, '');
+  if (!base) return '';
+  return base.endsWith('/chat') ? base : `${base}/chat`;
+}
+
 export async function reenviarApi(payload, fetchImpl = fetch) {
-  const destino = destinoDeApi();
+  const destino = urlDeChat();
   if (!destino) {
     return { status: 503, texto: JSON.stringify({ output: 'Falta la URL de la API.' }), tipo: 'application/json' };
   }
@@ -49,12 +61,6 @@ export async function reenviarApi(payload, fetchImpl = fetch) {
     texto: await respuesta.text(),
     tipo: respuesta.headers.get('content-type') || 'application/json',
   };
-}
-
-function destinoDeApi() {
-  const base = String(process.env.MATEO_ANALYTICS_API_URL || '').trim().replace(/\/$/, '');
-  if (!base) return '';
-  return base.endsWith('/chat') ? base : `${base}/chat`;
 }
 
 function quitarMensajeActual(filas, mensajeActual) {

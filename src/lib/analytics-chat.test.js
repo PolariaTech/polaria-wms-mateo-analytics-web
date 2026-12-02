@@ -4,6 +4,7 @@ import { after, describe, it } from 'node:test';
 import { historialParaApi, payloadDeApi, reenviarApi } from './analytics-chat.js';
 
 const urlOriginal = process.env.MATEO_ANALYTICS_API_URL;
+const urlNuevaOriginal = process.env.MATEO_ANALYTICS_URL;
 const claveOriginal = process.env.MATEO_ANALYTICS_API_KEY;
 
 describe('historialParaApi', () => {
@@ -23,11 +24,14 @@ describe('reenviarApi', () => {
   after(() => {
     if (urlOriginal === undefined) delete process.env.MATEO_ANALYTICS_API_URL;
     else process.env.MATEO_ANALYTICS_API_URL = urlOriginal;
+    if (urlNuevaOriginal === undefined) delete process.env.MATEO_ANALYTICS_URL;
+    else process.env.MATEO_ANALYTICS_URL = urlNuevaOriginal;
     if (claveOriginal === undefined) delete process.env.MATEO_ANALYTICS_API_KEY;
     else process.env.MATEO_ANALYTICS_API_KEY = claveOriginal;
   });
 
   it('firma el cuerpo y envía User-Agent y la clave', async () => {
+    delete process.env.MATEO_ANALYTICS_URL;
     process.env.MATEO_ANALYTICS_API_URL = 'https://mateo-analytics-api.polaria.tech';
     process.env.MATEO_ANALYTICS_API_KEY = 'prueba';
     const payload = { message: 'hola' };
@@ -50,7 +54,26 @@ describe('reenviarApi', () => {
     assert.equal(resultado.status, 200);
   });
 
+  it('MATEO_ANALYTICS_URL gana sobre la variable vieja y acepta la API local', async () => {
+    process.env.MATEO_ANALYTICS_URL = 'https://mateo-analytics-api.polaria.tech';
+    process.env.MATEO_ANALYTICS_API_URL = 'http://127.0.0.1:8787';
+    let destino;
+    await reenviarApi({ message: 'hola' }, async (url) => {
+      destino = url;
+      return new Response('{"output":"ok"}', { status: 200 });
+    });
+    assert.equal(destino, 'https://mateo-analytics-api.polaria.tech/chat');
+
+    process.env.MATEO_ANALYTICS_URL = 'http://127.0.0.1:8787';
+    await reenviarApi({ message: 'hola' }, async (url) => {
+      destino = url;
+      return new Response('{"output":"ok"}', { status: 200 });
+    });
+    assert.equal(destino, 'http://127.0.0.1:8787/chat');
+  });
+
   it('no duplica /chat si la URL ya lo trae', async () => {
+    delete process.env.MATEO_ANALYTICS_URL;
     process.env.MATEO_ANALYTICS_API_URL = 'https://mateo-analytics-api.polaria.tech/chat';
     let destino;
     await reenviarApi({ message: 'hola' }, async (url) => {
