@@ -6,6 +6,10 @@
 -- Filtro de tiempo, dentro de la función:
 --   p_fecha: pedido (default), creacion o entrega.
 --   Una fecha de entrega que no es un día real se omite y no tumba la consulta.
+--   Prueba manual (2026-12-02, Postgres): la misma expresión CASE, con
+--   p_fecha = 'entrega' y rango 2024-01-01 a 2026-12-31, sobre 2026-02-31,
+--   2026-04-31, 2026-02-29 y 2024-02-29. Terminó sin error y solo devolvió
+--   2024-02-29.
 --   p_horas, p_hora_inicio y p_hora_fin cortan por la fecha de creación
 --   y mandan sobre el rango de fechas.
 -- El resto (estado, cliente, almacén, orden) se filtra en la sentencia
