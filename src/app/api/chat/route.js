@@ -5,6 +5,7 @@ export const dynamic = 'force-dynamic';
 
 const AVISO_SIN_CONEXION = 'No hay conexión con la API. Comprueba que esté encendida y vuelve a intentar.';
 const ESPERA_CONEXION_MS = 3000;
+const AGENTE_WEB = 'polaria-wms-mateo-analytics-web';
 
 function respuestaError(mensaje, status) {
   return new NextResponse(mensaje, {
@@ -33,12 +34,22 @@ function urlDeSalud(destino) {
   }
 }
 
+function cabecerasHaciaApi(destino, extra = {}) {
+  const cabeceras = { 'User-Agent': AGENTE_WEB, ...extra };
+  const clave = String(process.env.MATEO_ANALYTICS_API_KEY || '').trim();
+  if (clave && !String(destino).includes('/webhook/')) cabeceras['x-api-key'] = clave;
+  return cabeceras;
+}
+
 async function apiDisponible(destino) {
   const salud = urlDeSalud(destino);
   if (!salud) return true;
 
   try {
-    const respuesta = await fetch(salud, { signal: AbortSignal.timeout(ESPERA_CONEXION_MS) });
+    const respuesta = await fetch(salud, {
+      headers: cabecerasHaciaApi(String(salud)),
+      signal: AbortSignal.timeout(ESPERA_CONEXION_MS),
+    });
     if (!respuesta.ok) return false;
     const cuerpo = await respuesta.json();
     return cuerpo?.estado === 'ok';
@@ -65,7 +76,7 @@ export async function POST(request) {
   try {
     const respuesta = await fetch(destino, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: cabecerasHaciaApi(destino, { 'Content-Type': 'application/json' }),
       body: cuerpo,
     });
     const texto = await respuesta.text();

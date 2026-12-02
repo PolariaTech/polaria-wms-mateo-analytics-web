@@ -1,0 +1,76 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { after, describe, it } from 'node:test';
+import { historialParaApi, payloadDeApi, reenviarApi } from './analytics-chat.js';
+
+const urlOriginal = process.env.MATEO_ANALYTICS_API_URL;
+const claveOriginal = process.env.MATEO_ANALYTICS_API_KEY;
+
+describe('historialParaApi', () => {
+  it('deja los últimos 12 en ok, sin la marca de ruta ni el mensaje actual', () => {
+    const filas = [
+      { rol: 'user', contenido: 'pregunta [[RUTA:VENTAS]]', estado: 'ok' },
+      { rol: 'assistant', contenido: 'respuesta', estado: 'error' },
+      { rol: 'user', contenido: 'el mensaje de ahora', estado: 'ok' },
+    ];
+    assert.deepEqual(historialParaApi(filas, 'el mensaje de ahora'), [
+      { role: 'user', content: 'pregunta' },
+    ]);
+  });
+});
+
+describe('reenviarApi', () => {
+  after(() => {
+    if (urlOriginal === undefined) delete process.env.MATEO_ANALYTICS_API_URL;
+    else process.env.MATEO_ANALYTICS_API_URL = urlOriginal;
+    if (claveOriginal === undefined) delete process.env.MATEO_ANALYTICS_API_KEY;
+    else process.env.MATEO_ANALYTICS_API_KEY = claveOriginal;
+  });
+
+  it('firma el cuerpo y envía User-Agent y la clave', async () => {
+    process.env.MATEO_ANALYTICS_API_URL = 'https://mateo-analytics-api.polaria.tech';
+    process.env.MATEO_ANALYTICS_API_KEY = 'prueba';
+    const payload = { message: 'hola' };
+    let cabeceras;
+    let destino;
+    const resultado = await reenviarApi(payload, async (url, opciones) => {
+      destino = url;
+      cabeceras = opciones.headers;
+      assert.equal(opciones.signal instanceof AbortSignal, true);
+      return new Response('{"output":"ok"}', {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+    const cuerpo = JSON.stringify(payload);
+    assert.equal(destino, 'https://mateo-analytics-api.polaria.tech/chat');
+    assert.equal(cabeceras['User-Agent'], 'polaria-wms-mateo-analytics-web');
+    assert.equal(cabeceras['x-api-key'], 'prueba');
+    assert.equal(cabeceras['x-amz-content-sha256'], createHash('sha256').update(cuerpo).digest('hex'));
+    assert.equal(resultado.status, 200);
+  });
+
+  it('no duplica /chat si la URL ya lo trae', async () => {
+    process.env.MATEO_ANALYTICS_API_URL = 'https://mateo-analytics-api.polaria.tech/chat';
+    let destino;
+    await reenviarApi({ message: 'hola' }, async (url) => {
+      destino = url;
+      return new Response('{"output":"ok"}', { status: 200 });
+    });
+    assert.equal(destino, 'https://mateo-analytics-api.polaria.tech/chat');
+  });
+});
+
+describe('payloadDeApi', () => {
+  it('usa la empresa de la sesión e ignora la del navegador', () => {
+    const payload = payloadDeApi({
+      cuerpo: { message: 'hoy', schema: 'public', usuario: { idUsuario: 'otro' }, modo: 'VENTAS' },
+      usuario: { username: 'mateo', idUsuario: 'usr-1', codigoEmpresa: 'Y9IHZ', nombre: 'Mateo' },
+      schema: 'emp_demo_1xz77',
+      historial: [],
+    });
+    assert.equal(payload.schema, 'emp_demo_1xz77');
+    assert.equal(payload.usuario.idUsuario, 'usr-1');
+    assert.equal(payload.usuario.nombre, 'Mateo');
+  });
+});

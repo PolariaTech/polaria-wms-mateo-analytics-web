@@ -48,6 +48,7 @@ function mockFetch(status = 200, texto = '{"output":"listo","tokensUsados":1}') 
     }
     llamada.url = direccion;
     llamada.cuerpo = opciones.body;
+    llamada.cabeceras = opciones.headers;
     return new Response(texto, {
       status,
       headers: { 'Content-Type': 'application/json' },
@@ -73,6 +74,7 @@ describe('POST /api/chat', () => {
 
     assert.equal(llamada.url, CHAT_ANALYTICS_LOCAL);
     assert.equal(llamada.cuerpo, CUERPO);
+    assert.equal(llamada.cabeceras['User-Agent'], 'polaria-wms-mateo-analytics-web');
     assert.equal(respuesta.status, 200);
     assert.equal(await respuesta.text(), '{"output":"listo","tokensUsados":1}');
   });
@@ -83,6 +85,7 @@ describe('POST /api/chat', () => {
 
     assert.equal(llamada.url, WEBHOOK_N8N);
     assert.equal(llamada.cuerpo, CUERPO);
+    assert.equal(llamada.cabeceras['User-Agent'], 'polaria-wms-mateo-analytics-web');
     assert.equal(respuesta.status, 200);
   });
 
@@ -93,19 +96,23 @@ describe('POST /api/chat', () => {
 
     assert.equal(llamada.url, 'https://analytics.example/chat');
     assert.equal(llamada.cuerpo, CUERPO);
+    assert.equal(llamada.cabeceras['User-Agent'], 'polaria-wms-mateo-analytics-web');
     assert.equal(respuesta.status, 200);
     delete process.env.MATEO_ANALYTICS_API_URL;
   });
 
   it('avisa y no reenvía el chat si la API no contesta', async () => {
     const llamadas = [];
-    globalThis.fetch = async (url) => {
-      llamadas.push(String(url));
+    globalThis.fetch = async (url, opciones) => {
+      llamadas.push({ url: String(url), agente: opciones?.headers?.['User-Agent'] });
       throw new Error('connect ECONNREFUSED 127.0.0.1:8787');
     };
 
     const respuesta = await POST(solicitud('127.0.0.1:3000'));
-    assert.deepEqual(llamadas, ['http://127.0.0.1:8787/salud']);
+    assert.deepEqual(llamadas, [{
+      url: 'http://127.0.0.1:8787/salud',
+      agente: 'polaria-wms-mateo-analytics-web',
+    }]);
     assert.equal(respuesta.status, 502);
     assert.deepEqual(await respuesta.json(), {
       output: 'No hay conexión con la API. Comprueba que esté encendida y vuelve a intentar.',
