@@ -3,29 +3,6 @@ import { esEleccionRuta, leerEleccionRuta, marcarEleccionRuta, marcarRuta, modoD
 import { leerDescargaOv, marcarDescarga } from './descarga-ov.js';
 import { leerDescargaOt, marcarDescargaOt } from './descarga-ot.js';
 
-const WEBHOOK_PRODUCCION = 'https://polariatech.app.n8n.cloud/webhook/polaria';
-const CHAT_ANALYTICS_LOCAL = 'http://127.0.0.1:8787/chat';
-// Mismos hosts que isDirectLoginEnabled. Se mira el Host del request, no NODE_ENV.
-const HOSTS_LOCALES = new Set(['localhost', '127.0.0.1', '[::1]']);
-
-function nombreDeHost(host) {
-  const valor = String(host || '').trim().toLowerCase();
-  if (!valor) return '';
-  if (valor.startsWith('[')) {
-    const cierre = valor.indexOf(']');
-    return cierre === -1 ? valor : valor.slice(0, cierre + 1);
-  }
-  const nombre = valor.split(':')[0];
-  return nombre === '::1' ? '[::1]' : nombre;
-}
-
-export function resolveWebhookUrl(host, analyticsUrl) {
-  const configurada = String(analyticsUrl ?? '').trim();
-  if (configurada) return configurada;
-  if (HOSTS_LOCALES.has(nombreDeHost(host))) return CHAT_ANALYTICS_LOCAL;
-  return WEBHOOK_PRODUCCION;
-}
-
 export function sortConversaciones(items) {
   return [...items].sort(
     (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),

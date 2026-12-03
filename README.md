@@ -10,7 +10,7 @@ Asistente virtual **Mateo**, desplegado en [chatbot-mateo.vercel.app](https://ch
 2. Clic en **Iniciar sesión**.
 3. Ingresa **nombre de usuario** y **contraseña** (las mismas del ecosistema Polaria / Supabase Auth).
 4. Si el usuario pertenece a un tenant, la API responde `422` y se muestra el campo **Código de empresa**.
-5. Tras login exitoso, la sesión se persiste en `localStorage` y el chat envía el contexto del usuario al webhook de n8n.
+5. Tras login exitoso, la sesión se persiste en `localStorage` y el chat envía cada mensaje a `/api/mateo/chat`, que exige sesión y lo reenvía a la API de analítica.
 
 ### B) SSO desde el WMS (WMS → Mateo)
 
@@ -88,19 +88,29 @@ Abre [http://localhost:3000](http://localhost:3000).
 4. **Mateo → WMS:** el botón **Polaria WMS** redirige a `https://app.polaria.tech/auth/sso?code={code}`.
 5. Para login directo en Mateo (localhost), usa un usuario existente en el WMS con su **username** (no correo).
 
-## Chat y webhook n8n
+## Chat y API de analítica
 
-Con sesión activa, cada mensaje se envía a n8n con:
+Con sesión activa, `useChat.js` envía cada mensaje a `/api/mateo/chat` con el token en `Authorization: Bearer`.
+
+La ruta valida la sesión, arma el cuerpo y lo reenvía a `MATEO_ANALYTICS_URL` + `/chat` con la cabecera `x-api-key` (`MATEO_ANALYTICS_API_KEY`).
+
+El cuerpo que llega a la API de analítica tiene esta forma:
 
 ```json
 {
   "message": "texto del usuario",
+  "idConversacion": "...",
+  "modo": "VENTAS | PEDIDOS | ''",
+  "soloRuta": false,
+  "conversacionExistente": true,
+  "schema": "...",
   "usuario": {
     "username": "...",
     "idUsuario": "...",
     "codigoEmpresa": "...",
     "nombre": "..."
-  }
+  },
+  "historial": [{ "role": "user | assistant", "content": "..." }]
 }
 ```
 
@@ -117,7 +127,7 @@ Con sesión activa y Supabase configurado, cada mensaje (usuario y asistente) se
 | `GET` | `/api/mateo/conversaciones/{id}/mensajes` | Mensajes de una conversación |
 | `POST` | `/api/mateo/conversaciones/{id}/mensajes` | Guardar mensaje |
 
-El webhook de n8n responde al chat aunque Supabase falle; si el historial no se guarda en producción, revisa las variables de Supabase y que el último deploy sea posterior a su configuración.
+Si guardar en Supabase falla en el navegador, el chat igual envía el mensaje, pero `/api/mateo/chat` responde 503 si Supabase no está configurado; si el historial no se guarda en producción, revisa las variables de Supabase.
 
 ## Estructura relevante
 
