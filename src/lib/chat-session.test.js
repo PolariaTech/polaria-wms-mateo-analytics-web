@@ -5,7 +5,6 @@ import {
   atenderErrorAlGuardarTitulo,
   guardarTitulo,
   leerRespuestaAgente,
-  resolveWebhookUrl,
   tituloDeTurno,
 } from './chat-session.js'
 
@@ -15,33 +14,6 @@ const usuario = {
   codigoEmpresa: 'Y9IHZ',
   nombre: 'Mateo',
 }
-
-const WEBHOOK_N8N = 'https://polariatech.app.n8n.cloud/webhook/polaria'
-const CHAT_ANALYTICS_LOCAL = 'http://127.0.0.1:8787/chat'
-
-describe('resolveWebhookUrl', () => {
-  it('en un host local apunta a la API de analytics', () => {
-    assert.equal(resolveWebhookUrl('localhost:3000'), CHAT_ANALYTICS_LOCAL)
-    assert.equal(resolveWebhookUrl('127.0.0.1:3000'), CHAT_ANALYTICS_LOCAL)
-    assert.equal(resolveWebhookUrl('[::1]:3000'), CHAT_ANALYTICS_LOCAL)
-  })
-
-  it('en otro host apunta al webhook de n8n', () => {
-    assert.equal(resolveWebhookUrl('chatbot-mateo.vercel.app'), WEBHOOK_N8N)
-    assert.equal(resolveWebhookUrl(''), WEBHOOK_N8N)
-  })
-
-  it('MATEO_ANALYTICS_API_URL gana sobre el host local y sobre el webhook', () => {
-    const analyticsUrl = 'https://analytics.example/chat'
-    assert.equal(resolveWebhookUrl('localhost:3000', analyticsUrl), analyticsUrl)
-    assert.equal(resolveWebhookUrl('chatbot-mateo.vercel.app', analyticsUrl), analyticsUrl)
-  })
-
-  it('una variable vacia no pisa el destino del host', () => {
-    assert.equal(resolveWebhookUrl('localhost', '   '), CHAT_ANALYTICS_LOCAL)
-    assert.equal(resolveWebhookUrl('app.example', ''), WEBHOOK_N8N)
-  })
-})
 
 describe('armarPayloadChat', () => {
   it('deja el modo vacio cuando el turno solo elige ruta', () => {
