@@ -1,4 +1,5 @@
 import { mergeAuthUser } from './display-name';
+import { authBaseForHost } from './auth-proxy';
 
 const DEFAULT_API_BASE = 'https://api.polaria.tech';
 
@@ -111,7 +112,9 @@ async function request(
     options.credentials = 'include';
   }
 
-  const response = await fetch(`${API_BASE}${path.startsWith('/') ? path : `/${path}`}`, options);
+  const host = typeof window === 'undefined' ? '' : window.location.hostname;
+  const base = authBaseForHost(host, API_BASE);
+  const response = await fetch(`${base}${path.startsWith('/') ? path : `/${path}`}`, options);
 
   const data = await parseJsonResponse(response);
 

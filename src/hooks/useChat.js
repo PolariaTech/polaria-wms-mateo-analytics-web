@@ -24,7 +24,6 @@ import {
 } from '../lib/retomar-conversacion';
 import { ajustarDescargas, pedidoDelTurno } from '../lib/descarga-ov-pedido';
 import { pedidoOtDelTurno } from '../lib/descarga-ot-pedido';
-import { schemaParaChat } from '../lib/schema-sesion';
 
 export function useChat({
   user,
@@ -261,12 +260,14 @@ export function useChat({
         existente: conversacionExistenteRef.current,
         modo: modoRutaRef.current,
         soloRuta,
-        user: { ...user, schema: await schemaParaChat(accessToken, user.schema) },
       });
 
-      const response = await fetch('/api/chat', {
+      const response = await fetch('/api/mateo/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
         body: JSON.stringify(payload),
       });
 

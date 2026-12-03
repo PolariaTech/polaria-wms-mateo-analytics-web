@@ -2,7 +2,6 @@ import * as mateoApi from './mateo-api.js';
 import { esEleccionRuta, leerEleccionRuta, marcarEleccionRuta, marcarRuta, modoDesdeHistorial } from './route-choice.js';
 import { leerDescargaOv, marcarDescarga } from './descarga-ov.js';
 import { leerDescargaOt, marcarDescargaOt } from './descarga-ot.js';
-import { schemaDeEmpresa } from './reportes-schema.js';
 
 const WEBHOOK_PRODUCCION = 'https://polariatech.app.n8n.cloud/webhook/polaria';
 const CHAT_ANALYTICS_LOCAL = 'http://127.0.0.1:8787/chat';
@@ -102,44 +101,23 @@ export function recordarModo(modoActual, mensajes, existente) {
   return modoDesdeHistorial(mensajes);
 }
 
-export function armarPayloadChat({ texto, conversacionId, existente, modo, soloRuta, user }) {
+export function armarPayloadChat({ texto, conversacionId, existente, modo, soloRuta }) {
   return {
     message: texto,
     idConversacion: conversacionId,
     conversacionExistente: existente && modo !== 'PEDIDOS',
     modo: soloRuta ? '' : (modo || ''),
     soloRuta,
-    schema: schemaDeEmpresa(user.schema) || 'public',
-    usuario: {
-      username: user.username,
-      idUsuario: user.idUsuario,
-      codigoEmpresa: user.codigoEmpresa,
-      nombre: user.nombre,
-    },
   };
-}
-
-function textoDeFalloN8n(cuerpo) {
-  if (!cuerpo || typeof cuerpo !== 'object' || cuerpo.output || cuerpo.reply) return '';
-  const mensaje = String(cuerpo.message || '');
-  if (cuerpo.code === 404 || /not registered/i.test(mensaje)) {
-    return 'La prueba no está escuchando. En n8n pulsa Execute workflow y vuelve a enviar el mensaje.';
-  }
-  if (cuerpo.code && mensaje) return 'No pude obtener respuesta. Intenta de nuevo.';
-  return '';
 }
 
 export function leerRespuestaAgente(data) {
   const responseBody = Array.isArray(data) ? data[0] : data;
-  const fallo = textoDeFalloN8n(responseBody);
-  if (fallo) {
-    return { texto: fallo, elegirRuta: false, descarga: null, tokensUsados: null };
-  }
   const respuestaIA = responseBody?.output
     ?? responseBody?.reply
     ?? data.output
     ?? data.reply
-    ?? JSON.stringify(data);
+    ?? 'No pude obtener respuesta. Intenta de nuevo.';
   const descargaOt = leerDescargaOt(respuestaIA);
   const descargaOv = leerDescargaOv(descargaOt.texto);
   const leido = leerEleccionRuta(descargaOv.texto);

@@ -70,20 +70,26 @@ describe('armarPayloadChat', () => {
 
     assert.equal(payload.conversacionExistente, false)
     assert.equal(payload.modo, 'PEDIDOS')
-    assert.equal(payload.schema, 'public')
+    assert.equal(payload.schema, undefined)
+    assert.equal(payload.usuario, undefined)
   })
 
-  it('manda el schema que trajo la empresa logueada', () => {
+  it('el navegador no manda empresa ni usuario', () => {
     const payload = armarPayloadChat({
       texto: 'cuántos pedidos van este mes',
       conversacionId: 'conv-demo',
       existente: false,
       modo: 'PEDIDOS',
       soloRuta: false,
-      user: { ...usuario, codigoEmpresa: 'NUEVA1', schema: 'emp_nueva_xxxx' },
     })
 
-    assert.equal(payload.schema, 'emp_nueva_xxxx')
+    assert.deepEqual(Object.keys(payload).sort(), [
+      'conversacionExistente',
+      'idConversacion',
+      'message',
+      'modo',
+      'soloRuta',
+    ])
   })
 })
 
@@ -182,10 +188,7 @@ describe('leerRespuestaAgente', () => {
 
     assert.equal(leido.texto.includes('{'), false)
     assert.equal(leido.texto.includes('not registered'), false)
-    assert.equal(
-      leido.texto,
-      'La prueba no está escuchando. En n8n pulsa Execute workflow y vuelve a enviar el mensaje.',
-    )
+    assert.equal(leido.texto, 'No pude obtener respuesta. Intenta de nuevo.')
   })
 
   it('lee la marca de órdenes de trabajo', () => {
