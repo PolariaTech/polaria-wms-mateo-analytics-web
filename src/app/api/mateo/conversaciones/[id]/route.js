@@ -30,8 +30,9 @@ export async function PATCH(request, { params }) {
     return NextResponse.json({ actualizado: false });
   }
 
+  const { id } = await params;
   const supabase = getSupabaseAdmin();
-  const actual = await getConversacionForUser(supabase, params.id, auth.user.idUsuario);
+  const actual = await getConversacionForUser(supabase, id, auth.user.idUsuario);
   if (actual.error) {
     return NextResponse.json({ error: actual.error.message }, { status: 500 });
   }
@@ -44,7 +45,7 @@ export async function PATCH(request, { params }) {
 
   const { data, error } = await updateTituloConversacion(
     supabase,
-    params.id,
+    id,
     auth.user.idUsuario,
     titulo,
   );
@@ -68,10 +69,11 @@ export async function DELETE(request, { params }) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
 
+  const { id } = await params;
   const supabase = getSupabaseAdmin();
   const { data, error } = await deactivateConversacion(
     supabase,
-    params.id,
+    id,
     auth.user.idUsuario,
   );
 
