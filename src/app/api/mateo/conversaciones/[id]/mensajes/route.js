@@ -28,13 +28,14 @@ export async function GET(request, { params }) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
 
+  const { id } = await params;
   const supabase = getSupabaseAdmin();
-  const access = await ensureConversacion(supabase, params.id, auth.user.idUsuario);
+  const access = await ensureConversacion(supabase, id, auth.user.idUsuario);
   if (access.error) {
     return NextResponse.json({ error: access.error }, { status: access.status });
   }
 
-  const { data, error } = await listMensajes(supabase, params.id);
+  const { data, error } = await listMensajes(supabase, id);
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
@@ -77,14 +78,15 @@ export async function POST(request, { params }) {
     return NextResponse.json({ error: 'Estado de mensaje inválido.' }, { status: 400 });
   }
 
+  const { id } = await params;
   const supabase = getSupabaseAdmin();
-  const access = await ensureConversacion(supabase, params.id, auth.user.idUsuario);
+  const access = await ensureConversacion(supabase, id, auth.user.idUsuario);
   if (access.error) {
     return NextResponse.json({ error: access.error }, { status: access.status });
   }
 
   const { data, error } = await createMensaje(supabase, {
-    idConversacion: params.id,
+    idConversacion: id,
     idUsuario: auth.user.idUsuario,
     rol,
     contenido,
