@@ -9,12 +9,12 @@
     "test": "node test/run.js"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.108.2",
-    "chart.js": "^4.5.1",
+    "@supabase/supabase-js": "^2.120.0",
+    "chart.js": "^4.6.2",
     "next": "^15.5.29",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-icons": "^5.6.0",
+    "react-icons": "^5.7.0",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "overrides": {
