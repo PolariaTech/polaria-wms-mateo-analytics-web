@@ -80,6 +80,22 @@ npm run dev
 
 Abre [http://localhost:3000](http://localhost:3000).
 
+## CI
+
+`.github/workflows/ci.yml` corre en cada PR y en cada push a `main`:
+
+| Check | Qué revisa |
+|-------|------------|
+| `build` | `npm run build` |
+| `test` | `npm test` y las pruebas de `scripts/ci-dependency-audit.mjs` |
+| `actionlint` | Que los workflows estén bien escritos |
+| `secrets` | Secretos en el historial (gitleaks) |
+| `dependency-audit` | Vulnerabilidades altas o críticas en dependencias de producción |
+
+`xlsx` se instala desde el CDN de SheetJS, porque en npm quedó en 0.18.5, con vulnerabilidades sin parche. `npm audit` y Dependabot no revisan paquetes instalados desde una URL: `scripts/ci-dependency-audit.mjs` falla si `xlsx` baja de 0.20.3, cambia de origen o pierde su `integrity`. Sus versiones nuevas se revisan a mano en el sitio de SheetJS.
+
+Dependabot (`.github/dependabot.yml`) abre PR semanales de npm y de GitHub Actions; se fusionan a mano. Fusionar a `main` despliega a producción en Vercel.
+
 ## Cómo probar con el WMS
 
 1. Asegúrate de que **polaria-wms-api** esté desplegado con los endpoints de Mateo (`mateo-handoff`, `mateo-exchange`).

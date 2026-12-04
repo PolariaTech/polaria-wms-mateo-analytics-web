@@ -1,0 +1,136 @@
+name: CI
+
+# Cada job es un check con su propio nombre; el id del job ES el nombre del check (no agregar `name:` a los jobs).
+# Si se agrega, quita o renombra un job, hay que cambiar el ruleset de `main` en el momento de fusionar.
+#
+#   - build:            compila la aplicación (`next build`).
+#   - actionlint:       revisa que los propios workflows estén bien escritos.
+#   - test:             pruebas de la aplicación y del control de dependencias.
+#   - secrets:          busca secretos en el historial (gitleaks).
+#   - dependency-audit: vulnerabilidades altas o críticas en dependencias de producción.
+# Los jobs no dependen entre sí y corren en paralelo. Las acciones de terceros van fijadas por SHA de commit.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  # Permite lanzar el CI a mano sobre una rama (pestaña Actions).
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Un push nuevo a un PR cancela la corrida anterior. En main no se cancela: cada commit queda verificado.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_VERSION: '22'
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+
+  actionlint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Binario con versión y huella fijas. En ubuntu también revisa los bloques `run:` con shellcheck.
+      # -verbose deja en el log qué archivos revisó.
+      - name: Revisión de los workflows (actionlint)
+        env:
+          ACTIONLINT_VERSION: 1.7.12
+          ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          archivo="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          curl -sSfL -o "$RUNNER_TEMP/$archivo" "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/$archivo"
+          echo "${ACTIONLINT_SHA256}  $RUNNER_TEMP/$archivo" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$archivo" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" -color -verbose
+
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - run: npm test
+
+      - name: Pruebas del control de dependencias
+        run: node --test scripts/ci-dependency-audit.test.mjs
+
+  secrets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Binario con versión y huella fijas. Las excepciones van en .gitleaks.toml (se lee solo).
+      - name: Escaneo de secretos (gitleaks)
+        env:
+          GITLEAKS_VERSION: 8.24.3
+          GITLEAKS_SHA256: 9991e0b2903da4c8f6122b5c3186448b927a5da4deef1fe45271c3793f4ee29c
+        run: |
+          archivo="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL -o "$RUNNER_TEMP/$archivo" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$archivo"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/$archivo" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$archivo" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git . --redact --verbose
+
+  dependency-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+
+      # Solo producción. Además de `npm audit`, valida xlsx en el lockfile (ver README, «CI»).
+      - name: npm audit (producción, severidad alta o crítica)
+        run: node scripts/ci-dependency-audit.mjs
