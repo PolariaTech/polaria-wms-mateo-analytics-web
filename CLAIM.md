@@ -14,6 +14,7 @@
 - `src/app/api/mateo/conversaciones/[id]/mensajes/route.js`
 - `src/app/api/mateo/conversaciones/[id]/route.test.js`
 - `README.md`
+- `src/lib/product-version-constants.js` — autorizada por el usuario el 2026-12-04
 
 ### Compartidos (cambio mínimo y aviso)
 Ninguno.
