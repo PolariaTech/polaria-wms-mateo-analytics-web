@@ -1,0 +1,34 @@
+# Abre PR semanales para actualizar dependencias y las acciones fijadas por SHA.
+# Las versiones menores y de parche llegan agrupadas; las mayores llegan una por una. Se fusionan a mano.
+# xlsx se instala desde una URL: Dependabot no lo actualiza (ver README, «CI»).
+
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: America/Bogota
+    open-pull-requests-limit: 3
+    groups:
+      menores-y-parches:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: chore(deps)
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: America/Bogota
+    open-pull-requests-limit: 2
+    groups:
+      acciones:
+        patterns: ['*']
+    commit-message:
+      prefix: ci(deps)

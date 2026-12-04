@@ -1,0 +1,8 @@
+# Excepciones del job `secrets` (POL-499). Se mantienen todas las reglas por defecto de gitleaks.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Nombre de esquema de ejemplo en src/lib/schema-sesion.test.js: no es una credencial"
+regexTarget = "secret"
+regexes = ['''^emp_andino_4v053$''']
