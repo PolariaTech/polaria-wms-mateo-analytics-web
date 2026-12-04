@@ -81,4 +81,27 @@ describe('PATCH titulo', () => {
     )
     assert.equal(respuesta.status, 400)
   })
+
+  it('filtra por el id cuando Next 15 entrega params como promesa', async () => {
+    const consultas = []
+    const fetchSesion = globalThis.fetch
+    globalThis.fetch = async (entrada, opciones) => {
+      const url = String(entrada?.url ?? entrada)
+      if (!url.includes('/rest/v1/')) return fetchSesion(entrada, opciones)
+      consultas.push(url)
+      return new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } })
+    }
+
+    try {
+      const respuesta = await PATCH(
+        solicitud({ sesion: 'sesion-promesa', body: { titulo: 'Ventas de ayer' } }),
+        { params: Promise.resolve({ id: 'conv-promesa' }) },
+      )
+      assert.equal(respuesta.status, 404)
+    } finally {
+      globalThis.fetch = fetchSesion
+    }
+
+    assert.ok(consultas.some((url) => url.includes('id_conversacion=eq.conv-promesa')), consultas.join(' '))
+  })
 })
