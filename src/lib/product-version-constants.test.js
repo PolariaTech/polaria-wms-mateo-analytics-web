@@ -14,6 +14,7 @@ describe('product-version-constants', () => {
   it('usa el mismo SemVer que package.json y el lockfile', () => {
     const paquete = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
     const lockfile = JSON.parse(readFileSync(new URL('../../package-lock.json', import.meta.url), 'utf8'));
+    assert.equal(MATEO_PRODUCT_VERSION, '0.1.5');
     assert.equal(MATEO_PRODUCT_VERSION, paquete.version);
     assert.equal(MATEO_PRODUCT_VERSION, lockfile.version);
     assert.match(MATEO_PRODUCT_VERSION, /^\d+\.\d+\.\d+$/);
