@@ -32,14 +32,50 @@ describe('flujos de sugerencia', () => {
     assert.deepEqual(flujos.map((flujo) => flujo.titulo), ['Ventas', 'Pedidos']);
     assert.equal(flujos[0].sugerencias.length, 5);
     assert.equal(flujos[1].sugerencias.length, 5);
-    assert.equal(flujos[0].sugerencias[0].texto, '¿Cómo van las ventas de esta semana?');
-    assert.equal(flujos[0].sugerencias[2].texto, '¿Cuáles son los 10 clientes con más facturación este mes?');
+    assert.equal(flujos[0].sugerencias[0].texto, '¿Cuánto vendimos en la última semana?');
+    assert.equal(flujos[0].sugerencias[1].texto, '¿Cuánto vendimos en el último mes?');
+    assert.equal(flujos[0].sugerencias[2].texto, '¿Cuáles son los 10 clientes con más facturas del mes en curso?');
+    assert.equal(flujos[0].sugerencias[3].texto, '¿Cuáles son los 10 productos más vendidos este mes, en cantidad y en valor?');
     assert.equal(flujos[0].sugerencias[4].texto, '¿Cuáles son los 10 productos con mayor margen bruto este mes?');
     assert.equal(flujos[0].sugerencias.some((item) => /stock/i.test(item.texto)), false);
     assert.equal(flujos[0].sugerencias.some((item) => /excel/i.test(item.texto)), false);
-    assert.equal(flujos[1].sugerencias[2].texto, '¿Cuáles son los 10 clientes con más pedidos esta semana?');
+    assert.equal(flujos[1].sugerencias[0].texto, '¿Cuántas órdenes de venta y cuántas órdenes de tarea van hoy?');
+    assert.equal(flujos[1].sugerencias[1].texto, '¿Cuántos pedidos van en la última semana?');
+    assert.equal(flujos[1].sugerencias[2].texto, '¿Cuántos pedidos van en el último mes?');
     assert.equal(flujos[0].texto, 'Ventas');
     assert.equal(flujos[1].texto, 'Pedidos');
+  });
+
+  it('la primera sugerencia de Ventas es la última semana, de hoy hacia atrás', () => {
+    const primera = flujosDeSugerencia()[0].sugerencias[0];
+    assert.equal(primera.id, 'ventas-ultima-semana');
+    assert.equal(primera.texto, '¿Cuánto vendimos en la última semana?');
+    assert.equal(/esta semana/i.test(primera.texto), false);
+  });
+
+  it('la tercera sugerencia de Ventas pide las facturas del mes en curso', () => {
+    const tercera = flujosDeSugerencia()[0].sugerencias[2];
+    assert.equal(tercera.id, 'ventas-top-facturas');
+    assert.equal(tercera.texto, '¿Cuáles son los 10 clientes con más facturas del mes en curso?');
+    assert.equal(/facturación/i.test(tercera.texto), false);
+  });
+
+  it('las tres primeras de Pedidos usan el mismo molde que Ventas', () => {
+    const pedidos = flujosDeSugerencia()[1].sugerencias;
+    assert.equal(pedidos[0].id, 'pedidos-ov-ot');
+    assert.equal(pedidos[0].texto, '¿Cuántas órdenes de venta y cuántas órdenes de tarea van hoy?');
+    assert.equal(/esta semana/i.test(pedidos[0].texto), false);
+    assert.equal(pedidos[1].texto, '¿Cuántos pedidos van en la última semana?');
+    assert.equal(pedidos[2].texto, '¿Cuántos pedidos van en el último mes?');
+    assert.equal(pedidos[3].texto, '¿Cuáles son los 10 clientes con más pedidos del mes en curso?');
+    assert.equal(pedidos[4].texto, '¿Cuáles son las 10 órdenes de tarea con más productos este mes?');
+  });
+
+  it('la segunda sugerencia de Ventas es el último mes del reporte, no el mes pasado', () => {
+    const segunda = flujosDeSugerencia()[0].sugerencias[1];
+    assert.equal(segunda.id, 'ventas-ultimo-mes');
+    assert.equal(segunda.texto, '¿Cuánto vendimos en el último mes?');
+    assert.equal(/mes pasado/i.test(segunda.texto), false);
   });
 });
 

@@ -2,15 +2,15 @@ import { esEleccionRuta, modoDesdeTexto } from './route-choice.js';
 import { recordarModo } from './chat-session.js';
 
 export const SUGERENCIAS_CHAT = [
-  { id: 'ventas-semana', texto: '¿Cómo van las ventas de esta semana?', modo: 'VENTAS' },
-  { id: 'ventas-mes-pasado', texto: '¿Cuánto vendimos el mes pasado?', modo: 'VENTAS' },
-  { id: 'ventas-top-clientes', texto: '¿Cuáles son los 10 clientes con más facturación este mes?', modo: 'VENTAS' },
+  { id: 'ventas-ultima-semana', texto: '¿Cuánto vendimos en la última semana?', modo: 'VENTAS' },
+  { id: 'ventas-ultimo-mes', texto: '¿Cuánto vendimos en el último mes?', modo: 'VENTAS' },
+  { id: 'ventas-top-facturas', texto: '¿Cuáles son los 10 clientes con más facturas del mes en curso?', modo: 'VENTAS' },
   { id: 'ventas-top-productos', texto: '¿Cuáles son los 10 productos más vendidos este mes, en cantidad y en valor?', modo: 'VENTAS' },
   { id: 'ventas-top-margen', texto: '¿Cuáles son los 10 productos con mayor margen bruto este mes?', modo: 'VENTAS' },
-  { id: 'pedidos-semana', texto: '¿Cuántos pedidos van esta semana?', modo: 'PEDIDOS' },
-  { id: 'pedidos-excel-mes', texto: '¿Me das el Excel de las ventas de este mes?', modo: 'PEDIDOS' },
-  { id: 'pedidos-top-clientes', texto: '¿Cuáles son los 10 clientes con más pedidos esta semana?', modo: 'PEDIDOS' },
-  { id: 'pedidos-ov-ot', texto: '¿Cuántas órdenes de venta y cuántas órdenes de tarea van esta semana?', modo: 'PEDIDOS' },
+  { id: 'pedidos-ov-ot', texto: '¿Cuántas órdenes de venta y cuántas órdenes de tarea van hoy?', modo: 'PEDIDOS' },
+  { id: 'pedidos-ultima-semana', texto: '¿Cuántos pedidos van en la última semana?', modo: 'PEDIDOS' },
+  { id: 'pedidos-ultimo-mes', texto: '¿Cuántos pedidos van en el último mes?', modo: 'PEDIDOS' },
+  { id: 'pedidos-top-clientes', texto: '¿Cuáles son los 10 clientes con más pedidos del mes en curso?', modo: 'PEDIDOS' },
   { id: 'pedidos-top-tareas', texto: '¿Cuáles son las 10 órdenes de tarea con más productos este mes?', modo: 'PEDIDOS' },
 ];
 
@@ -76,6 +76,9 @@ export function leerEnvio(textoOverride, inputValue) {
 }
 
 export function prepararEnvio({ texto, mensajes, modoActual, existente, modoForzado = '' }) {
+  if (texto === '¿Me das el Excel de las ventas de este mes?' && modoForzado !== 'VENTAS') {
+    return { modo: 'PEDIDOS', soloRuta: false, rutaConfirmada: true };
+  }
   const sugerencia = SUGERENCIAS_CHAT.find((item) => (
     item.texto === texto && (!modoForzado || item.modo === modoForzado)
   ));

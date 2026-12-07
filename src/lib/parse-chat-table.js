@@ -25,6 +25,18 @@ function normalizeRow(cells, width) {
   return next;
 }
 
+function esFilaDelimitada(line) {
+  const trimmed = line.trim();
+  return trimmed.startsWith('|') && trimmed.endsWith('|');
+}
+
+function alinearCeldas(cells, width) {
+  if (cells.length <= width) return normalizeRow(cells, width);
+  const cabeza = cells.slice(0, width - 1);
+  const cola = cells.slice(width - 1).join(' | ');
+  return [...cabeza, cola];
+}
+
 function tryConsumeTable(lines, start) {
   if (!isPipeDataRow(lines[start]) || isPipeSepRow(lines[start])) return null;
 
@@ -48,8 +60,9 @@ function tryConsumeTable(lines, start) {
     if (!isPipeDataRow(trimmed)) break;
 
     const cells = splitPipeRow(trimmed);
-    if (Math.abs(cells.length - headers.length) > 2) break;
-    rows.push(normalizeRow(cells, headers.length));
+    const desfase = Math.abs(cells.length - headers.length);
+    if (desfase > 2 && !esFilaDelimitada(trimmed)) break;
+    rows.push(alinearCeldas(cells, headers.length));
     i += 1;
   }
 
