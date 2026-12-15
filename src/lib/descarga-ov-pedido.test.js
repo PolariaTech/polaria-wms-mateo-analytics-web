@@ -46,13 +46,37 @@ describe('pedido de descarga desde el texto', () => {
     assert.equal(conFechas.fin, '2026-10-29');
   });
 
-  it('usa la fecha del pedido aunque digan creados en octubre', () => {
+  it('filtra por la fecha del pedido y deja solo las columnas pedidas', () => {
     const texto = 'extraer un csv donde salga el ID de la OV, cliente, el timestamp de creación, la fecha de entrega solicitada, el valor total del pedido, para todos los pedidos creados en octubre';
     const pedido = pedidoDesdeTexto(texto, hoy);
     assert.equal(pedido.inicio, '2026-10-01');
     assert.equal(pedido.fin, '2026-10-31');
     assert.equal(pedido.fecha, 'pedido');
-    assert.deepEqual(pedido.columnas, ['cliente', 'id', 'creacion', 'entrega', 'total']);
+    assert.deepEqual(pedido.columnas, ['numero', 'cliente', 'fecha', 'total', 'id', 'creacion', 'entrega']);
+  });
+
+  it('el Excel de pedidos con cantidad de OT trae cliente, entrega y valor total', () => {
+    const texto = 'hazme un excel donde salga el ID de la OV, cliente, la cantidad de OT, el timestamp de creación, la fecha de entrega solicitada, el valor total del pedido, para todos los pedidos creados en noviembre';
+    const pedido = pedidoDesdeTexto(texto, hoy);
+    assert.equal(pedido.fecha, 'pedido');
+    assert.equal(pedido.inicio, '2026-11-01');
+    assert.equal(pedido.fin, '2026-11-30');
+    assert.deepEqual(pedido.columnas, ['numero', 'cliente', 'fecha', 'total', 'id', 'creacion', 'entrega', 'cantidad_ot']);
+  });
+
+  it('agrega el centro de consumo cuando el Excel por OT trae el detalle', () => {
+    const texto = 'dame un excel por OT con la cantidad de productos cada OT, para todos los pedidos';
+    const pedido = pedidoDesdeTexto(texto, hoy);
+    assert.equal(pedido.columnas.includes('centro'), true);
+    assert.equal(pedido.columnas.includes('producto'), true);
+    assert.deepEqual(pedido.columnas.slice(0, 5), ['numero', 'cliente', 'fecha', 'total', 'centro']);
+  });
+
+  it('sigue en la fecha del pedido aunque digan para entregar', () => {
+    const pedido = pedidoDesdeTexto('excel de los pedidos para entregar en noviembre', hoy);
+    assert.equal(pedido.inicio, '2026-11-01');
+    assert.equal(pedido.fin, '2026-11-30');
+    assert.equal(pedido.fecha, 'pedido');
   });
 
   it('usa el año en curso si no lo escriben y respeta el año que sí escriben', () => {

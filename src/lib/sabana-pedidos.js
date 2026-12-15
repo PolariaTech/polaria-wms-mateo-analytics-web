@@ -15,7 +15,7 @@ export const COLUMNAS_SABANA = [
   { campo: 'tipo_orden_trabajo', etiqueta: 'Tipo de orden de trabajo', claves: ['tipo_orden_trabajo'] },
   { campo: 'estado_orden_trabajo', etiqueta: 'Estado de la orden de trabajo', claves: ['estado_ot', 'estado_orden_trabajo'] },
   { campo: 'fecha_creacion_orden_trabajo', etiqueta: 'Fecha de creación de la orden de trabajo', claves: ['fecha_creacion_orden_trabajo'] },
-  { campo: 'almacen', etiqueta: 'Almacén', claves: ['centro', 'almacen'] },
+  { campo: 'almacen', etiqueta: 'Centro de consumo', claves: ['centro', 'almacen'] },
   { campo: 'destino', etiqueta: 'Destino', claves: ['destino'] },
   { campo: 'numero_pedido', etiqueta: 'Número de pedido', claves: ['numero_pedido'] },
   { campo: 'producto', etiqueta: 'Producto', claves: ['producto'] },
@@ -85,6 +85,7 @@ function creacionVisible(valor) {
 
 function valorVisible(fila, columna) {
   const valor = fila[columna.campo];
+  if (columna.campo === 'almacen') return String(valor || '').trim() || 'sin asignar';
   if (valor == null || valor === '') return '';
   if (columna.campo === 'fecha_pedido' || columna.campo === 'fecha_entrega') return diaVisible(valor);
   if (columna.campo.startsWith('fecha_creacion')) return creacionVisible(valor);

@@ -84,7 +84,7 @@ describe('descarga de órdenes', () => {
     assert.equal(filas.length, 1);
     assert.equal(filas[0].ID, 'OV-1');
     assert.equal(filas[0].Cliente, 'Hotel');
-    assert.equal(filas[0]['Creación'], '2026-10-01 08:15:00');
+    assert.equal(filas[0]['Fecha de creación'], '2026-10-01 08:15:00');
     assert.equal(filas[0]['Fecha de entrega'], '05/10/2026');
     assert.equal(filas[0].Total, 25);
   });
@@ -104,6 +104,9 @@ describe('descarga de órdenes', () => {
   it('guarda la marca de creación y la de todo el historial', () => {
     const creacion = leerDescargaOv('[[DESCARGAR_OV inicio=2026-10-01 fin=2026-10-31 fecha=creacion columnas=id,cliente,creacion,entrega,total]]');
     assert.equal(creacion.pedido.fecha, 'creacion');
+    const entrega = leerDescargaOv('[[DESCARGAR_OV inicio=2026-11-01 fin=2026-11-30 fecha=entrega columnas=id,fecha]]');
+    assert.equal(entrega.pedido.fecha, 'entrega');
+    assert.equal(marcarDescarga(entrega.texto, entrega.pedido).includes('fecha=entrega'), true);
     assert.equal(creacion.pedido.todo, false);
     const todo = leerDescargaOv('[[DESCARGAR_OV todo=si columnas=id,total]]');
     assert.equal(todo.pedido.todo, true);
