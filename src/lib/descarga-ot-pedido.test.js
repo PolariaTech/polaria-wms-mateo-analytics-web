@@ -53,6 +53,19 @@ describe('pedido OT desde texto', () => {
     assert.equal(pedidoOtDelTurno(marca, pregunta, hoy), null);
   });
 
+  it('un Excel de pedidos con cantidad de OT no es archivo de órdenes de trabajo', () => {
+    const texto = 'hazme un excel donde salga el ID de la OV, cliente, la cantidad de OT, el timestamp de creación, la fecha de entrega solicitada, el valor total del pedido, para todos los pedidos creados en noviembre';
+    const marca = {
+      tipo: 'ot',
+      inicio: '2026-11-01',
+      fin: '2026-11-30',
+      columnas: ['numero', 'fecha', 'importe', 'cantidad_ot'],
+      desconocidas: [],
+    };
+    assert.equal(pedidoOtDesdeTexto(texto, hoy), null);
+    assert.equal(pedidoOtDelTurno(marca, texto, hoy), null);
+  });
+
   it('respeta la marca del agente si el usuario no pide archivo OT', () => {
     const marca = {
       tipo: 'ot',

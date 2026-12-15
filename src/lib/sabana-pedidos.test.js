@@ -65,4 +65,13 @@ describe('sábana para Excel', () => {
     assert.equal(filas[0]['Fecha del pedido'], '06/11/2026');
     assert.equal(filas[0]['Fecha de entrega'], '07/11/2026');
   });
+
+  it('llama centro de consumo al almacén del correo y marca el vacío', () => {
+    const filas = filasSabana([
+      { ...LINEA, almacen: 'COCINA' },
+      { ...LINEA, orden_venta: 'OV-2', almacen: '' },
+    ], ['numero', 'centro', 'producto']);
+    assert.equal(filas[0]['Centro de consumo'], 'COCINA');
+    assert.equal(filas[1]['Centro de consumo'], 'sin asignar');
+  });
 });

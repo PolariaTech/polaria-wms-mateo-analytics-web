@@ -42,10 +42,27 @@ function clavesMencionadas(normal) {
   return claves;
 }
 
+const OBLIGATORIAS = ['numero', 'cliente', 'fecha', 'total'];
+const DETALLE_OT = ['producto', 'cantidad', 'unidad', 'precio', 'productos_distintos'];
+
+function pideOtConDetalle(normal, claves) {
+  const porOt = /\b(por ot|cada ot|orden(?:es)? de (?:trabajo|tarea))\b/.test(normal);
+  if (!porOt) return false;
+  return claves.some((clave) => DETALLE_OT.includes(clave));
+}
+
 function columnasDelTexto(normal) {
   const claves = clavesMencionadas(normal);
   if (claves.length < 2) return clavesPorDefecto();
-  return COLUMNAS_OV.map((columna) => columna.clave).filter((clave) => claves.includes(clave));
+  const pedidas = new Set([...OBLIGATORIAS, ...claves]);
+  const fijas = [...OBLIGATORIAS];
+  if (pideOtConDetalle(normal, claves)) {
+    pedidas.add('centro');
+    fijas.push('centro');
+  }
+  const resto = COLUMNAS_OV.map((columna) => columna.clave)
+    .filter((clave) => pedidas.has(clave) && !fijas.includes(clave));
+  return [...fijas, ...resto];
 }
 
 function armarPedido(inicio, fin, normal) {
@@ -203,7 +220,7 @@ function conAnioEnCurso(pedido, hoy) {
   const inicio = `${anio}${String(pedido.inicio).slice(4)}`;
   let fin = `${anio}${String(pedido.fin).slice(4)}`;
   if (fin < inicio) fin = `${Number(anio) + 1}${String(pedido.fin).slice(4)}`;
-  return { ...pedido, inicio, fin, fecha: 'pedido' };
+  return { ...pedido, inicio, fin };
 }
 
 function conColumnasDeMarca(pedido, marca, texto, anteriores) {

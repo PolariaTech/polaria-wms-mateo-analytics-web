@@ -28,6 +28,19 @@ export function mencionaOrdenesTrabajo(texto) {
   return /\b(orden(?:es)? de (?:tarea|trabajo)|pedidos? ot|\bot\b)\b/.test(normal);
 }
 
+function pideArchivoDeTarea(normal) {
+  return /\borden(?:es)? de (?:tarea|trabajo)\b/.test(normal);
+}
+
+function esArchivoDeVenta(normal) {
+  const pidePedido = /\bpedidos?\b/.test(normal) && !/\bpedidos?\s+ot\b/.test(normal);
+  const pideId = /\bid de la (ov|orden)\b/.test(normal);
+  if (pideArchivoDeTarea(normal) && !pidePedido && !pideId) return false;
+  if (/\borden(?:es)? de venta\b/.test(normal) && !pideArchivoDeTarea(normal)) return true;
+  if (pideId) return true;
+  return pidePedido;
+}
+
 function pideArchivo(normal) {
   return /\b(excel|archivo|descarga|descargame|xlsx|csv|extraer|exporta|exportar|entregame|entregar)\b/.test(normal);
 }
@@ -83,6 +96,7 @@ function periodoDesdeTexto(texto, hoy) {
 
 export function pedidoOtDesdeTexto(texto, hoy = new Date()) {
   const normal = normalizar(texto);
+  if (esArchivoDeVenta(normal)) return null;
   if (!mencionaOrdenesTrabajo(normal) || !pideArchivo(normal)) return null;
   const periodo = periodoDesdeTexto(texto, hoy);
   if (!periodo) return null;
@@ -97,6 +111,7 @@ export function pedidoOtDesdeTexto(texto, hoy = new Date()) {
 
 export function pedidoOtDelTurno(marca, texto, hoy = new Date()) {
   if (tieneNumeroDeOrden(texto)) return null;
+  if (esArchivoDeVenta(normalizar(texto))) return null;
   const delUsuario = pedidoOtDesdeTexto(texto, hoy);
   if (delUsuario) return delUsuario;
   return marca?.tipo === 'ot' ? marca : null;

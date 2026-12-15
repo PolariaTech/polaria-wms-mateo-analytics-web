@@ -3,17 +3,17 @@ const INSTANTE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\
 
 export const COLUMNAS_OV = [
   { clave: 'numero', etiqueta: 'Número', campo: 'numero_orden', grupo: 'orden', alias: ['numero', 'número', 'folio', 'codigo', 'código', 'numero de orden', 'número de orden'] },
-  { clave: 'fecha', etiqueta: 'Fecha', campo: 'fecha', grupo: 'orden', alias: ['fecha', 'fecha pedido', 'fecha de pedido', 'dia', 'día'] },
+  { clave: 'fecha', etiqueta: 'Fecha del pedido', campo: 'fecha', grupo: 'orden', alias: ['fecha', 'fecha pedido', 'fecha de pedido', 'fecha del pedido', 'dia', 'día', 'dia del pedido'] },
   { clave: 'estado', etiqueta: 'Estado', campo: 'estado', grupo: 'orden', alias: ['estado', 'estatus', 'status'] },
   { clave: 'orden_compra', etiqueta: 'Orden de Compra', campo: 'orden_compra_hotel', grupo: 'orden', alias: ['orden de compra', 'orden compra', 'orden de compra del hotel', 'orden compra hotel', 'oc', 'pedido hotel'] },
   { clave: 'centro', etiqueta: 'Centro de consumo', campo: 'centro_consumo', grupo: 'orden', alias: ['centro', 'centro de consumo', 'centro consumo'] },
   { clave: 'comprador', etiqueta: 'Comprador', campo: 'comprador', grupo: 'orden', alias: ['comprador'] },
   { clave: 'cliente', etiqueta: 'Cliente', campo: 'cliente', grupo: 'orden', alias: ['cliente', 'nombre cliente'] },
   { clave: 'id', etiqueta: 'ID', campo: 'id_ov', grupo: 'orden', alias: ['id', 'id de la ov', 'id ov', 'id de la orden', 'id orden'] },
-  { clave: 'creacion', etiqueta: 'Creación', campo: 'creacion', grupo: 'orden', alias: ['creacion', 'creado', 'creados', 'timestamp de creacion', 'fecha de creacion', 'fecha creacion'] },
+  { clave: 'creacion', etiqueta: 'Fecha de creación', campo: 'creacion', grupo: 'orden', alias: ['creacion', 'timestamp de creacion', 'fecha de creacion', 'fecha creacion', 'fecha de registro'] },
   { clave: 'entrega', etiqueta: 'Fecha de entrega', campo: 'entrega', grupo: 'orden', alias: ['entrega', 'fecha de entrega solicitada', 'fecha de entrega', 'fecha entrega'] },
   { clave: 'cantidad', etiqueta: 'Cantidad', campo: 'cantidad', grupo: 'orden', alias: ['cantidad', 'cantidades'] },
-  { clave: 'importe', etiqueta: 'Importe', campo: 'importe', grupo: 'orden', alias: ['importe', 'venta', 'monto'] },
+  { clave: 'importe', etiqueta: 'Importe', campo: 'importe', grupo: 'orden', alias: ['importe', 'monto'] },
   { clave: 'total', etiqueta: 'Total', campo: 'total', grupo: 'orden', alias: ['total', 'valor total', 'valor total del pedido', 'total del pedido'] },
   { clave: 'producto', etiqueta: 'Producto', campo: 'producto', grupo: 'detalle', alias: ['producto', 'productos', 'descripcion', 'descripción', 'sku', 'codigo producto', 'código producto'] },
   { clave: 'unidad', etiqueta: 'Unidad', campo: 'unidad', grupo: 'detalle', alias: ['unidad', 'um', 'unidad de medida'] },
@@ -105,7 +105,8 @@ export function textoVentana(pedido) {
 }
 
 function fechaDeMarca(cuerpo) {
-  return /(?:^|\s)fecha=creacion\b/i.test(cuerpo) ? 'creacion' : 'pedido';
+  const match = String(cuerpo || '').match(/(?:^|\s)fecha=(creacion|entrega|pedido)\b/i);
+  return match ? match[1].toLowerCase() : 'pedido';
 }
 
 function pedidoDeColumnas(resuelto, extra) {
@@ -145,7 +146,7 @@ export function marcarDescarga(texto, pedido) {
   const claves = pedido.columnas.map((columna) => columna.clave || columna).join(',');
   if (pedido.todo) return `${base}\n[[DESCARGAR_OV todo=si columnas=${claves}]]`.trim();
   if (!pedido.inicio || !pedido.fin) return base;
-  const fecha = pedido.fecha === 'creacion' ? ' fecha=creacion' : '';
+  const fecha = pedido.fecha === 'creacion' || pedido.fecha === 'entrega' ? ` fecha=${pedido.fecha}` : '';
   return `${base}\n[[DESCARGAR_OV inicio=${pedido.inicio} fin=${pedido.fin}${textoVentana(pedido)}${fecha} columnas=${claves}]]`.trim();
 }
 
@@ -219,7 +220,8 @@ export async function leerPedidoDescarga(request) {
   const inicio = String(body.fecha_inicio || '');
   const fin = String(body.fecha_fin || '');
   const todo = body.todo === true || String(body.todo || '').toLowerCase() === 'si';
-  const fecha = String(body.fecha || '').toLowerCase() === 'creacion' ? 'creacion' : 'pedido';
+  const textoFecha = String(body.fecha || '').toLowerCase();
+  const fecha = textoFecha === 'creacion' || textoFecha === 'entrega' ? textoFecha : 'pedido';
   const ventana = ventanaDeValores(body.horas, body.hora_inicio, body.hora_fin);
   if (ventana.error) return { error: ventana.error };
   if (!todo && !periodoValido(inicio, fin)) return { error: 'Indica un periodo válido (inicio y fin).' };
