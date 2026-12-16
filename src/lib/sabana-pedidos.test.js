@@ -53,11 +53,21 @@ describe('sábana para Excel', () => {
     assert.equal(filas[0].Importe, 500);
   });
 
-  it('arma la hoja completa cuando piden el detalle de siempre', () => {
+  it('arma la hoja completa sin las columnas de trabajo ni el número de pedido', () => {
     const columnas = columnasSabana(CLAVES_COMPLETAS);
-    assert.equal(columnas.some((columna) => columna.etiqueta === 'Orden de trabajo'), true);
-    assert.equal(columnas.some((columna) => columna.etiqueta === 'Código del producto'), true);
+    ['Orden de trabajo', 'Tipo de orden de trabajo', 'Estado de la orden de trabajo', 'Fecha de creación de la orden de trabajo', 'Número de pedido'].forEach((etiqueta) => {
+      assert.equal(columnas.some((columna) => columna.etiqueta === etiqueta), false);
+    });
     assert.equal(columnas.some((columna) => columna.etiqueta === 'Fecha del pedido'), true);
+    assert.equal(columnas.some((columna) => columna.etiqueta === 'Fecha de creación'), true);
+    assert.equal(columnas.some((columna) => columna.etiqueta === 'Fecha de entrega'), true);
+    assert.equal(columnas.some((columna) => columna.etiqueta === 'Código del producto'), true);
+  });
+
+  it('deja la orden de trabajo y el número de pedido si los piden', () => {
+    const columnas = columnasSabana(['numero', 'referencia', 'numero_pedido']);
+    assert.equal(columnas.some((columna) => columna.etiqueta === 'Orden de trabajo'), true);
+    assert.equal(columnas.some((columna) => columna.etiqueta === 'Número de pedido'), true);
   });
 
   it('muestra la fecha del pedido como día, sin correrla de huso', () => {

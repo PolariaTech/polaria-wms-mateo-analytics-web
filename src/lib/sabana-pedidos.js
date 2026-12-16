@@ -2,6 +2,13 @@ import { consolidarLineas, esDetalle } from './sabana-pedidos-consolidado.js';
 
 const DIA = /^(\d{4})-(\d{2})-(\d{2})/;
 const HOJA_COMPLETA = 12;
+const OMITIR_EN_HOJA_COMPLETA = new Set([
+  'orden_trabajo',
+  'tipo_orden_trabajo',
+  'estado_orden_trabajo',
+  'fecha_creacion_orden_trabajo',
+  'numero_pedido',
+]);
 
 export const COLUMNAS_SABANA = [
   { campo: 'orden_venta', etiqueta: 'Orden de venta', claves: ['numero', 'id', 'orden_venta'] },
@@ -44,13 +51,25 @@ const POR_CLAVE = new Map([...COLUMNAS_SABANA, ...COLUMNAS_AGREGADAS].flatMap((c
   columna.claves.map((clave) => [clave, columna])
 )));
 
-export function columnasSabana(claves) {
+function columnasDe(claves) {
   const pedidas = [];
   (claves || []).forEach((clave) => {
     const columna = POR_CLAVE.get(clave);
     if (columna && !pedidas.includes(columna)) pedidas.push(columna);
   });
-  if (pedidas.length >= HOJA_COMPLETA) return COLUMNAS_SABANA;
+  return pedidas;
+}
+
+function hojaCompleta(pedidas) {
+  const pedidasPorCampo = new Set(pedidas.map((columna) => columna.campo));
+  return COLUMNAS_SABANA.filter((columna) => (
+    !OMITIR_EN_HOJA_COMPLETA.has(columna.campo) || pedidasPorCampo.has(columna.campo)
+  ));
+}
+
+export function columnasSabana(claves) {
+  const pedidas = columnasDe(claves);
+  if (pedidas.length >= HOJA_COMPLETA) return hojaCompleta(pedidas);
   return pedidas;
 }
 

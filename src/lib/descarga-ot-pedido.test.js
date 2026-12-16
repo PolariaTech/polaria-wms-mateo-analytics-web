@@ -14,7 +14,7 @@ describe('pedido OT desde texto', () => {
       tipo: 'ot',
       inicio: '2026-10-31',
       fin: '2026-10-31',
-      columnas: ['numero', 'producto', 'importe'],
+      columnas: ['numero', 'fecha', 'creacion', 'entrega', 'producto', 'importe'],
       desconocidas: [],
     });
   });
@@ -26,7 +26,7 @@ describe('pedido OT desde texto', () => {
     );
     assert.equal(pedido.inicio, '2026-10-31');
     assert.equal(pedido.fin, '2026-10-31');
-    assert.deepEqual(pedido.columnas, ['numero', 'estado']);
+    assert.deepEqual(pedido.columnas, ['numero', 'fecha', 'creacion', 'entrega', 'estado']);
   });
 
   it('sin campos nombrados pide todas las columnas', () => {
@@ -74,7 +74,8 @@ describe('pedido OT desde texto', () => {
       columnas: ['numero', 'estado'],
       desconocidas: [],
     };
-    const pedido = pedidoOtDelTurno(marca, 'gracias', hoy);
-    assert.deepEqual(pedido, marca);
+    assert.equal(pedidoOtDelTurno(marca, 'gracias', hoy), null);
+    const pedido = pedidoOtDelTurno(marca, 'excel de las órdenes de trabajo del 31 de octubre de 2026', hoy);
+    assert.equal(pedido.inicio, '2026-10-31');
   });
 });

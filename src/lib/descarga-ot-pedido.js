@@ -42,7 +42,7 @@ function esArchivoDeVenta(normal) {
 }
 
 function pideArchivo(normal) {
-  return /\b(excel|archivo|descarga|descargame|xlsx|csv|extraer|exporta|exportar|entregame|entregar)\b/.test(normal);
+  return /\b(excel|xlsx|csv|archivo|descarga|descargame|extracto|exporta|exportar|extraer)\b/.test(normal);
 }
 
 function frasesDeColumnas() {
@@ -64,12 +64,15 @@ function clavesMencionadas(normal) {
   return claves;
 }
 
+const FECHAS = ['fecha', 'creacion', 'entrega'];
+
 function columnasDelTexto(normal) {
   const claves = clavesMencionadas(normal);
-  if (claves.length < 2) {
-    return resolverColumnasOt('').columnas.map((columna) => columna.clave);
-  }
-  return COLUMNAS_OT.map((columna) => columna.clave).filter((clave) => claves.includes(clave));
+  const pedidas = claves.length < 2
+    ? resolverColumnasOt('').columnas.map((columna) => columna.clave)
+    : claves;
+  return COLUMNAS_OT.map((columna) => columna.clave)
+    .filter((clave) => pedidas.includes(clave) || FECHAS.includes(clave));
 }
 
 function diaSueltos(normal, hoy) {
@@ -112,7 +115,5 @@ export function pedidoOtDesdeTexto(texto, hoy = new Date()) {
 export function pedidoOtDelTurno(marca, texto, hoy = new Date()) {
   if (tieneNumeroDeOrden(texto)) return null;
   if (esArchivoDeVenta(normalizar(texto))) return null;
-  const delUsuario = pedidoOtDesdeTexto(texto, hoy);
-  if (delUsuario) return delUsuario;
-  return marca?.tipo === 'ot' ? marca : null;
+  return pedidoOtDesdeTexto(texto, hoy);
 }
