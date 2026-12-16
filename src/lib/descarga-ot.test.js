@@ -9,14 +9,12 @@ import {
 } from './descarga-ot.js';
 
 describe('descarga de órdenes de trabajo', () => {
-  it('sin columnas pedidas usa el catálogo completo', () => {
+  it('sin columnas pedidas deja fuera el número de pedido', () => {
     const resuelto = resolverColumnasOt('');
-    assert.deepEqual(
-      resuelto.columnas.map((columna) => columna.clave),
-      COLUMNAS_OT.map((columna) => columna.clave),
-    );
-    assert.ok(resuelto.columnas.some((columna) => columna.clave === 'unidad'));
-    assert.ok(resuelto.columnas.some((columna) => columna.clave === 'precio'));
+    const claves = resuelto.columnas.map((columna) => columna.clave);
+    assert.deepEqual(claves, COLUMNAS_OT.map((columna) => columna.clave).filter((clave) => clave !== 'numero_pedido'));
+    assert.equal(claves.includes('referencia'), true);
+    assert.equal(claves.includes('numero_pedido'), false);
   });
 
   it('lee la marca DESCARGAR_OT', () => {

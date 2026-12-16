@@ -71,7 +71,7 @@ export default function DescargaOv({ pedido, accessToken }) {
   return (
     <div className="descarga-ov">
       <button type="button" className="descarga-ov__boton" onClick={descargar}>
-        Descargar Excel
+        Generar Excel
       </button>
       {desconocidas.length > 0 && (
         <p className="descarga-ov__nota">No incluí: {desconocidas.join(', ')}</p>

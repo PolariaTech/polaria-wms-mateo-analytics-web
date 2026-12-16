@@ -9,9 +9,21 @@ export const COLUMNAS_OT = [
   },
   {
     clave: 'fecha',
-    etiqueta: 'Fecha',
+    etiqueta: 'Fecha del pedido',
     campo: 'fecha',
-    alias: ['fecha', 'fecha pedido'],
+    alias: ['fecha', 'fecha pedido', 'fecha del pedido'],
+  },
+  {
+    clave: 'creacion',
+    etiqueta: 'Fecha de creación',
+    campo: 'creacion',
+    alias: ['creacion', 'fecha de creacion', 'fecha creacion', 'timestamp de creacion'],
+  },
+  {
+    clave: 'entrega',
+    etiqueta: 'Fecha de entrega',
+    campo: 'entrega',
+    alias: ['entrega', 'fecha de entrega', 'fecha entrega', 'fecha de entrega solicitada'],
   },
   {
     clave: 'referencia',
@@ -105,7 +117,9 @@ export const COLUMNAS_OT = [
   },
 ];
 
-const COLUMNAS_POR_DEFECTO = COLUMNAS_OT.map((columna) => columna.clave);
+const COLUMNAS_POR_DEFECTO = COLUMNAS_OT
+  .map((columna) => columna.clave)
+  .filter((clave) => clave !== 'numero_pedido');
 
 const ALIAS = COLUMNAS_OT.flatMap((columna) => [columna.clave, ...columna.alias].map((nombre) => ({
   nombre: normalizar(nombre),

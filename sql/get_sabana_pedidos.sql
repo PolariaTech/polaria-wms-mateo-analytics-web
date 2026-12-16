@@ -57,7 +57,15 @@ WITH ordenes AS (
         FROM jsonb_array_elements(ov.origen_correo) elemento
         WHERE NULLIF(btrim(elemento->>'Almacen'), '') IS NOT NULL
       )
-    ) AS tiene_centro
+    ) AS tiene_centro,
+    (
+      SELECT COALESCE(SUM(
+        COALESCE(NULLIF(l.cantidad_despachada, 0), l.cantidad_pedida, 0)
+        * COALESCE(l.precio_unitario, 0)
+      ), 0)
+      FROM orden_venta_linea l
+      WHERE l.id_orden_venta = ov.id_orden_venta
+    ) AS importe_orden
   FROM orden_venta ov
   LEFT JOIN comprador c ON c.id_comprador = ov.id_comprador
   WHERE ov.estado IS DISTINCT FROM 'cancelada'
@@ -124,7 +132,8 @@ por_ot AS (
     NULLIF(btrim(COALESCE(l.unidad_medida, p.unidad_medida)), '')::text AS unidad,
     COALESCE(otl.cantidad, 0)::numeric AS cantidad,
     COALESCE(l.precio_unitario, 0)::numeric AS precio,
-    (COALESCE(otl.cantidad, 0) * COALESCE(l.precio_unitario, 0))::numeric AS importe
+    (COALESCE(otl.cantidad, 0) * COALESCE(l.precio_unitario, 0))::numeric AS importe,
+    o.importe_orden
   FROM ordenes o
   INNER JOIN orden_trabajo ot ON ot.id_orden_venta = o.id_orden_venta
   INNER JOIN orden_trabajo_linea otl ON otl.id_orden_trabajo = ot.id_orden_trabajo
@@ -180,7 +189,8 @@ por_almacen AS (
           THEN replace(btrim(elemento->>'Precio'), ',', '.')::numeric
         ELSE 0::numeric
       END
-    ) AS importe
+    ) AS importe,
+    o.importe_orden
   FROM ordenes o
   CROSS JOIN LATERAL jsonb_array_elements(o.origen_correo) AS elemento
   WHERE o.tiene_correo
@@ -194,7 +204,8 @@ sin_desglose AS (
     'sin_desglose'::text AS origen_desglose,
     NULL::text, NULL::text, NULL::text, NULL::timestamp with time zone,
     NULL::text, NULL::text, NULL::text, NULL::text, NULL::text, NULL::text,
-    NULL::numeric, NULL::numeric, NULL::numeric
+    NULL::numeric, NULL::numeric, NULL::numeric,
+    o.importe_orden
   FROM ordenes o
   WHERE NOT o.tiene_ot
     AND NOT o.tiene_correo
@@ -267,7 +278,8 @@ BEGIN
         unidad text,
         cantidad numeric,
         precio numeric,
-        importe numeric
+        importe numeric,
+        importe_orden numeric
       )
       LANGUAGE sql
       STABLE
