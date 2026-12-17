@@ -7,8 +7,25 @@ const urlOriginal = process.env.MATEO_ANALYTICS_API_URL;
 const urlNuevaOriginal = process.env.MATEO_ANALYTICS_URL;
 const claveOriginal = process.env.MATEO_ANALYTICS_API_KEY;
 
+function filasDe(cantidad) {
+  return Array.from({ length: cantidad }, (_, indice) => ({
+    rol: indice % 2 === 0 ? 'user' : 'assistant',
+    contenido: `turno ${indice + 1}`,
+    estado: 'ok',
+  }));
+}
+
+function conservaVeinticuatro() {
+  const historial = historialParaApi(filasDe(25), 'mensaje nuevo');
+  assert.equal(historial.length, 24);
+  assert.equal(historial[0].content, 'turno 2');
+  assert.equal(historial.at(-1).content, 'turno 25');
+}
+
 describe('historialParaApi', () => {
-  it('deja los últimos 12 en ok, sin la marca de ruta ni el mensaje actual', () => {
+  it('conserva los últimos 24 turnos', conservaVeinticuatro);
+
+  it('deja los últimos 24 en ok, sin la marca de ruta ni el mensaje actual', () => {
     const filas = [
       { rol: 'user', contenido: 'pregunta [[RUTA:VENTAS]]', estado: 'ok' },
       { rol: 'assistant', contenido: 'respuesta', estado: 'error' },

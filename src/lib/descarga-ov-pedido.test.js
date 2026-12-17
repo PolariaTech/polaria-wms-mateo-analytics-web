@@ -2,6 +2,44 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { ajustarDescargas, pedidoDelTurno, pedidoDesdeConversacion, pedidoDesdeTexto } from './descarga-ov-pedido.js';
 
+function conservaLaMarcaDeHoy() {
+  const marca = {
+    todo: false,
+    inicio: '2026-12-17',
+    fin: '2026-12-17',
+    fecha: 'pedido',
+    columnas: ['numero', 'estado', 'cliente', 'fecha', 'total', 'cantidad_ot', 'creacion', 'entrega'],
+    desconocidas: [],
+  };
+  const pedido = pedidoDelTurno(marca, 'dame todas las OV en excel', [
+    { tipo: 'usuario', texto: 'hoy' },
+    { tipo: 'ia', texto: 'Van 4 órdenes de venta.' },
+  ], new Date(2026, 11, 17));
+  assert.equal(pedido.inicio, '2026-12-17');
+  assert.equal(pedido.fin, '2026-12-17');
+  assert.equal(pedido.columnas.includes('cantidad_ot'), true);
+  assert.equal(pedido.columnas.includes('producto'), false);
+}
+
+function conservaElBotonTrasLaFecha() {
+  const marca = {
+    todo: false,
+    inicio: '2026-12-01',
+    fin: '2026-12-31',
+    fecha: 'pedido',
+    columnas: ['numero', 'cliente', 'fecha', 'total'],
+    desconocidas: [],
+  };
+  const pedido = pedidoDelTurno(marca, 'diciembre', [
+    { tipo: 'usuario', texto: 'dame todas las OV' },
+    { tipo: 'ia', texto: '¿De qué fechas lo vemos? Por ejemplo, este mes, hace dos meses o noviembre.' },
+    { tipo: 'usuario', texto: 'diciembre' },
+    { tipo: 'ia', texto: '' },
+  ], hoy);
+  assert.equal(pedido.inicio, '2026-12-01');
+  assert.equal(pedido.fin, '2026-12-31');
+}
+
 function conservaElRango() {
   const hoy = new Date('2026-12-16T12:00:00Z');
   const marca = {
@@ -61,7 +99,8 @@ describe('pedido de descarga desde el texto', () => {
   it('toma todas las órdenes desde el 1 de enero de 2000', () => {
     assert.equal(pedidoDesdeTexto('dame todas las órdenes', hoy), null);
     assert.equal(pedidoDesdeTexto('quiero las OV de noviembre', hoy), null);
-    const pedido = pedidoDesdeTexto('dame el excel de todas las órdenes', hoy);
+    assert.equal(pedidoDesdeTexto('dame el excel de todas las órdenes', hoy), null);
+    const pedido = pedidoDesdeTexto('dame el excel de las órdenes desde siempre', hoy);
     assert.equal(pedido.inicio, '2000-01-01');
     assert.equal(pedido.fin, '2099-12-31');
     assert.equal(pedido.todo, false);
@@ -77,6 +116,14 @@ describe('pedido de descarga desde el texto', () => {
     assert.equal(pedido.fin, '2026-10-31');
     assert.equal(pedido.fecha, 'pedido');
     assert.deepEqual(pedido.columnas, ['numero', 'cliente', 'fecha', 'total', 'id', 'creacion', 'entrega']);
+  });
+
+  it('diciembre con la cantidad de OT es el Excel de la orden, no el detallado', () => {
+    const pedido = pedidoDesdeTexto('de diciembre e incluye la cantidad de ot en el excel', hoy);
+    assert.equal(pedido.inicio, '2026-12-01');
+    assert.equal(pedido.fin, '2026-12-31');
+    assert.deepEqual(pedido.columnas, ['numero', 'estado', 'cliente', 'fecha', 'total', 'cantidad_ot', 'creacion', 'entrega']);
+    assert.equal(pedido.columnas.includes('producto'), false);
   });
 
   it('el Excel de pedidos con cantidad de OT trae cliente, entrega y valor total', () => {
@@ -96,7 +143,7 @@ describe('pedido de descarga desde el texto', () => {
   });
 
   it('agrega el centro de consumo cuando el Excel por OT trae el detalle', () => {
-    const texto = 'dame un excel por OT con la cantidad de productos cada OT, para todos los pedidos';
+    const texto = 'dame un excel de noviembre por OT con la cantidad de productos cada OT';
     const pedido = pedidoDesdeTexto(texto, hoy);
     assert.equal(pedido.columnas.includes('centro'), true);
     assert.equal(pedido.columnas.includes('producto'), true);
@@ -180,5 +227,9 @@ describe('pedido de descarga desde el texto', () => {
     assert.equal(cargado[2].descarga.fin, `${anio}-11-30`);
   });
 
+  it('una marca de hoy no se abre a todo el historial', conservaLaMarcaDeHoy);
+
   it('conserva el botón si contestan el rango sin volver a decir excel', conservaElRango);
+
+  it('conserva el botón si diciembre sigue a la pregunta de fechas', conservaElBotonTrasLaFecha);
 });
