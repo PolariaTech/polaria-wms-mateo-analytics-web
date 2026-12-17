@@ -6,7 +6,7 @@ const MARCA_RUTA = /\[\[RUTA:[^\]]*\]\]/g;
 export function historialParaApi(filas, mensajeActual) {
   const vigentes = (Array.isArray(filas) ? filas : []).filter((fila) => fila?.estado === 'ok');
   const sinActual = quitarMensajeActual(vigentes, mensajeActual);
-  return sinActual.slice(-12).map(turnoDe).filter(Boolean);
+  return sinActual.slice(-24).map(turnoDe).filter(Boolean);
 }
 
 export function payloadDeApi({ cuerpo, usuario, schema, historial }) {

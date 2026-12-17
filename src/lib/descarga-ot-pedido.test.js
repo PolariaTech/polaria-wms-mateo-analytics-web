@@ -29,15 +29,14 @@ describe('pedido OT desde texto', () => {
     assert.deepEqual(pedido.columnas, ['numero', 'fecha', 'creacion', 'entrega', 'estado']);
   });
 
-  it('sin campos nombrados pide todas las columnas', () => {
+  it('sin campos nombrados deja el consolidado, sin productos', () => {
     const pedido = pedidoOtDesdeTexto(
       'entregame un excel con todas las ordenes de trabajo del 31 de octubre de 2026',
       hoy,
     );
     assert.equal(pedido.inicio, '2026-10-31');
-    assert.ok(pedido.columnas.includes('unidad'));
-    assert.ok(pedido.columnas.includes('precio'));
-    assert.ok(pedido.columnas.length >= 10);
+    assert.deepEqual(pedido.columnas, ['numero', 'referencia', 'fecha', 'estado_ot', 'almacen', 'importe', 'creacion', 'entrega']);
+    assert.equal(pedido.columnas.includes('producto'), false);
   });
 
   it('no arma Excel si piden un pedido OT por número', () => {
@@ -51,6 +50,12 @@ describe('pedido OT desde texto', () => {
       desconocidas: [],
     };
     assert.equal(pedidoOtDelTurno(marca, pregunta, hoy), null);
+  });
+
+  it('incluye la cantidad de OT en el excel de diciembre y no arma el de tarea', () => {
+    const texto = 'de diciembre e incluye la cantidad de ot en el excel';
+    assert.equal(pedidoOtDesdeTexto(texto, hoy), null);
+    assert.equal(pedidoOtDelTurno(null, texto, hoy), null);
   });
 
   it('un Excel de pedidos con cantidad de OT no es archivo de órdenes de trabajo', () => {
@@ -75,6 +80,16 @@ describe('pedido OT desde texto', () => {
       desconocidas: [],
     };
     assert.equal(pedidoOtDelTurno(marca, 'gracias', hoy), null);
+    const deDiciembre = pedidoOtDelTurno({
+      tipo: 'ot',
+      inicio: '2026-12-01',
+      fin: '2026-12-31',
+      columnas: ['numero', 'referencia', 'fecha', 'estado_ot', 'almacen', 'importe', 'creacion', 'entrega'],
+      desconocidas: [],
+    }, 'diciembre', hoy);
+    assert.equal(deDiciembre.inicio, '2026-12-01');
+    assert.equal(deDiciembre.fin, '2026-12-31');
+    assert.equal(deDiciembre.columnas.includes('producto'), false);
     const pedido = pedidoOtDelTurno(marca, 'excel de las órdenes de trabajo del 31 de octubre de 2026', hoy);
     assert.equal(pedido.inicio, '2026-10-31');
   });

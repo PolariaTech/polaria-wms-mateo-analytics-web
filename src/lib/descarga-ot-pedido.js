@@ -32,7 +32,12 @@ function pideArchivoDeTarea(normal) {
   return /\borden(?:es)? de (?:tarea|trabajo)\b/.test(normal);
 }
 
+function pideLaCuentaDeOt(normal) {
+  return /\bcantidad de (?:las |los )?(?:ordenes de trabajo|ot)\b/.test(normal);
+}
+
 function esArchivoDeVenta(normal) {
+  if (pideLaCuentaDeOt(normal) && !pideArchivoDeTarea(normal)) return true;
   const pidePedido = /\bpedidos?\b/.test(normal) && !/\bpedidos?\s+ot\b/.test(normal);
   const pideId = /\bid de la (ov|orden)\b/.test(normal);
   if (pideArchivoDeTarea(normal) && !pidePedido && !pideId) return false;
@@ -65,9 +70,17 @@ function clavesMencionadas(normal) {
 }
 
 const FECHAS = ['fecha', 'creacion', 'entrega'];
+const CONSOLIDADO_OT = ['numero', 'referencia', 'fecha', 'estado_ot', 'almacen', 'importe', 'creacion', 'entrega'];
+
+function pideDetallado(normal) {
+  const limpio = normal.replace(/\bsin\s+(?:los\s+|las\s+)?(?:productos?|detalle|desglose)\b/g, ' ');
+  if (/\b(detallado|detalle|desglose|desglos|producto|productos|sku|precio|unidad)\b/.test(limpio)) return true;
+  return /\bcantidad\b/.test(limpio) && !pideLaCuentaDeOt(limpio);
+}
 
 function columnasDelTexto(normal) {
   const claves = clavesMencionadas(normal);
+  if (!pideDetallado(normal) && claves.length < 2) return CONSOLIDADO_OT;
   const pedidas = claves.length < 2
     ? resolverColumnasOt('').columnas.map((columna) => columna.clave)
     : claves;
@@ -114,6 +127,18 @@ export function pedidoOtDesdeTexto(texto, hoy = new Date()) {
 
 export function pedidoOtDelTurno(marca, texto, hoy = new Date()) {
   if (tieneNumeroDeOrden(texto)) return null;
-  if (esArchivoDeVenta(normalizar(texto))) return null;
-  return pedidoOtDesdeTexto(texto, hoy);
+  const normal = normalizar(texto);
+  if (esArchivoDeVenta(normal)) return null;
+  const delTexto = pedidoOtDesdeTexto(texto, hoy);
+  if (delTexto) return delTexto;
+  if (marca?.tipo === 'ot' && marca.inicio && marca.fin && marca.columnas?.length && esPeriodoSuelto(normal)) return marca;
+  if (!pideArchivo(normal) || !mencionaOrdenesTrabajo(normal)) return null;
+  if (marca?.tipo === 'ot' && marca.inicio && marca.fin && marca.columnas?.length) return marca;
+  return null;
+}
+
+function esPeriodoSuelto(normal) {
+  return /\b(hoy|ayer|este mes|mes pasado|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)\b/.test(normal)
+    || /\b\d{4}-\d{2}-\d{2}\b/.test(normal)
+    || /\b\d{1,2}\s+(?:al|de)\s+/.test(normal);
 }

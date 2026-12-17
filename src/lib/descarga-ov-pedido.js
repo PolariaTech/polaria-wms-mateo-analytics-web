@@ -51,8 +51,17 @@ function pideOtConDetalle(normal, claves) {
   return claves.some((clave) => DETALLE_OT.includes(clave));
 }
 
+const COLUMNAS_DE_OV = ['numero', 'estado', 'cliente', 'fecha', 'total', 'cantidad_ot', 'creacion', 'entrega'];
+
+function pideDetallado(normal) {
+  const limpio = normal.replace(/\bsin\s+(?:los\s+|las\s+)?(?:productos?|detalle|desglose)\b/g, ' ');
+  if (/\b(detallado|detalle|desglose|desglos|producto|productos|sku|precio|unidad)\b/.test(limpio)) return true;
+  return /\bcantidad\b/.test(limpio) && !/\bcantidad de (?:las |los )?(?:ot|ordenes de trabajo)\b/.test(limpio);
+}
+
 function columnasDelTexto(normal) {
   const claves = clavesMencionadas(normal);
+  if (!pideDetallado(normal) && claves.length < 2) return COLUMNAS_DE_OV;
   if (claves.length < 2) return clavesPorDefecto();
   const pedidas = new Set([...OBLIGATORIAS, ...claves, 'creacion', 'entrega']);
   const fijas = [...OBLIGATORIAS];
@@ -143,13 +152,7 @@ export function tieneNumeroDeOrden(texto) {
   return /\b\d{8,}\b/.test(normal);
 }
 
-function pideTodas(normal) {
-  if (tieneNumeroDeOrden(normal)) return false;
-  return /\b(todas|todos|todo)\b/.test(normal) && /\b(ov|orden|ordenes|pedido|pedidos)\b/.test(normal);
-}
-
 function pideTodo(normal) {
-  if (pideTodas(normal)) return true;
   return /\b(quiero todo|lo quiero todo|dame todo|desde el inicio|desde siempre|de todos los tiempos|inicio de los tiempos|todo el historial|todo el historico|sin limite de fecha)\b/.test(normal);
 }
 
@@ -227,9 +230,12 @@ function conColumnasDeMarca(pedido, marca, texto, anteriores) {
 
 function marcaTrasElRango(marca, anteriores) {
   if (!marca?.inicio || !marca?.fin) return null;
-  const ayuda = [...(anteriores || [])].reverse().find((item) => item?.tipo === 'ia');
+  const ayuda = [...(anteriores || [])].reverse().find((item) => (
+    item?.tipo === 'ia' && String(item.texto || '').trim()
+  ));
   const texto = String(ayuda?.texto || '');
   const pidioRango = texto.startsWith('¿Quieres que genere todas las órdenes de venta?')
+    || texto.startsWith('¿De qué fechas lo vemos?')
     || texto.includes('Dime el rango.');
   return pidioRango ? marca : null;
 }
@@ -237,7 +243,11 @@ function marcaTrasElRango(marca, anteriores) {
 export function pedidoDelTurno(marca, texto, anteriores, hoy = new Date()) {
   if (tieneNumeroDeOrden(texto)) return null;
   const delUsuario = pedidoDesdeConversacion(texto, anteriores, hoy);
-  if (!delUsuario) return marcaTrasElRango(marca, anteriores);
+  if (!delUsuario) {
+    const pidioArchivo = pideArchivo(normalizar(texto));
+    if (pidioArchivo && marca?.inicio && marca?.fin && marca?.columnas?.length) return marca;
+    return marcaTrasElRango(marca, anteriores);
+  }
   const pedido = conColumnasDeMarca(delUsuario, marca, texto, anteriores);
   if (!pedido || indicoAnio(texto, anteriores)) return pedido;
   return conAnioEnCurso(pedido, hoy);
